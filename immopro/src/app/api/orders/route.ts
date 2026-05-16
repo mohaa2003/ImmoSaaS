@@ -42,13 +42,18 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Send email notification (fire and forget)
-    sendNewOrderNotification({
-      name: data.name,
-      whatsapp: data.whatsapp,
-      estateTitle: estate.titleFr,
-      estateId: data.estateId,
-    }).catch(console.error)
+    // Send email notification
+    try {
+      await sendNewOrderNotification({
+        name: data.name,
+        whatsapp: data.whatsapp,
+        estateTitle: estate.titleFr,
+        estateId: data.estateId,
+      })
+      console.log('[orders] Email sent for:', data.name)
+    } catch (emailErr) {
+      console.error('[orders] Email failed:', emailErr)
+    }
 
     return NextResponse.json(order, { status: 201 })
   } catch (error) {

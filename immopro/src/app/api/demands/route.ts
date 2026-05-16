@@ -9,7 +9,7 @@ import { z } from 'zod'
 const demandSchema = z.object({
   name: z.string().min(2),
   whatsapp: z.string().min(8),
-  description: z.string().min(10),
+  description: z.string().min(3, "La description doit contenir au moins 3 caractères"),
 })
 
 export async function POST(req: NextRequest) {
@@ -31,12 +31,17 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Email (fire and forget)
-    sendNewDemandNotification({
-      name: data.name,
-      whatsapp: data.whatsapp,
-      description: data.description,
-    }).catch(console.error)
+    // Email — awaited so we can log errors properly
+    try {
+      await sendNewDemandNotification({
+        name: data.name,
+        whatsapp: data.whatsapp,
+        description: data.description,
+      })
+      console.log('[demands] Email sent for:', data.name)
+    } catch (emailErr) {
+      console.error('[demands] Email failed:', emailErr)
+    }
 
     return NextResponse.json(demand, { status: 201 })
   } catch (error) {
