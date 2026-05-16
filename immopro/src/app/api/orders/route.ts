@@ -1,4 +1,3 @@
-// src/app/api/orders/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
@@ -23,16 +22,26 @@ export async function POST(req: NextRequest) {
     })
     if (!estate) return NextResponse.json({ error: 'Estate not found' }, { status: 404 })
 
+    // Create or find client automatically
+    let client = await prisma.client.findFirst({
+      where: { whatsapp: data.whatsapp },
+    })
+    if (!client) {
+      client = await prisma.client.create({
+        data: { name: data.name, whatsapp: data.whatsapp },
+      })
+    }
+
     const order = await prisma.order.create({
       data: {
         estateId: data.estateId,
+        clientId: client.id,
         name: data.name,
         whatsapp: data.whatsapp,
         status: 'NEW',
       },
     })
 
-    // Create in-app notification
     await prisma.notification.create({
       data: {
         type: 'NEW_ORDER',
@@ -42,7 +51,6 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Send email notification
     try {
       await sendNewOrderNotification({
         name: data.name,
@@ -58,7 +66,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(order, { status: 201 })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors.map((e: any) => e.message).join(", ") }, { status: 400 })
+      return NextResponse.json({ error: error.errors.map((e: any) => e.message).join(', ') }, { status: 400 })
     }
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
@@ -71,7 +79,7 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url)
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'))
-    const limit = parseInt(searchParams.get('limit') || '20')
+    const limit = parseInt(searchParams.get('limit') || '50')
     const status = searchParams.get('status')
 
     const where: any = {}
@@ -81,7 +89,9 @@ export async function GET(req: NextRequest) {
       prisma.order.findMany({
         where,
         include: {
-          estate: { select: { id: true, titleFr: true, city: true, slug: true, images: { take: 1, where: { isPrimary: true } } } },
+          estate: {
+            select: { id: true, titleFr: true, city: true, slug: true, images: { take: 1, where: { isPrimary: true } } }
+          },
           client: true,
         },
         orderBy: { createdAt: 'desc' },
@@ -91,10 +101,7 @@ export async function GET(req: NextRequest) {
       prisma.order.count({ where }),
     ])
 
-    return NextResponse.json({
-      orders,
-      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
-    })
+    return NextResponse.json({ orders, total })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }

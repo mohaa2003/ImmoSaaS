@@ -1,4 +1,3 @@
-// src/app/api/demands/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
@@ -9,7 +8,7 @@ import { z } from 'zod'
 const demandSchema = z.object({
   name: z.string().min(2),
   whatsapp: z.string().min(8),
-  description: z.string().min(3, "La description doit contenir au moins 3 caractères"),
+  description: z.string().min(3, 'La description doit contenir au moins 3 caractères'),
 })
 
 export async function POST(req: NextRequest) {
@@ -17,21 +16,35 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const data = demandSchema.parse(body)
 
+    // Create or find client automatically
+    let client = await prisma.client.findFirst({
+      where: { whatsapp: data.whatsapp },
+    })
+    if (!client) {
+      client = await prisma.client.create({
+        data: { name: data.name, whatsapp: data.whatsapp },
+      })
+    }
+
     const demand = await prisma.demand.create({
-      data: { ...data, status: 'NEW' },
+      data: {
+        clientId: client.id,
+        name: data.name,
+        whatsapp: data.whatsapp,
+        description: data.description,
+        status: 'NEW',
+      },
     })
 
-    // In-app notification
     await prisma.notification.create({
       data: {
         type: 'NEW_DEMAND',
         titleFr: 'Nouvelle demande libre',
-        message: `${data.name} (${data.whatsapp}): ${data.description.slice(0, 80)}...`,
+        message: `${data.name} (${data.whatsapp}): ${data.description.slice(0, 80)}`,
         link: '/admin/demands',
       },
     })
 
-    // Email — awaited so we can log errors properly
     try {
       await sendNewDemandNotification({
         name: data.name,
@@ -46,7 +59,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(demand, { status: 201 })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors.map((e: any) => e.message).join(", ") }, { status: 400 })
+      return NextResponse.json({ error: error.errors.map((e: any) => e.message).join(', ') }, { status: 400 })
     }
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
@@ -59,7 +72,7 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url)
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'))
-    const limit = parseInt(searchParams.get('limit') || '20')
+    const limit = parseInt(searchParams.get('limit') || '50')
     const status = searchParams.get('status')
 
     const where: any = {}
@@ -76,10 +89,7 @@ export async function GET(req: NextRequest) {
       prisma.demand.count({ where }),
     ])
 
-    return NextResponse.json({
-      demands,
-      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
-    })
+    return NextResponse.json({ demands, total })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
