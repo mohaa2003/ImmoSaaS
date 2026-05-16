@@ -11,8 +11,7 @@ import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import {
   MapPin, Maximize2, BedDouble, Bath, Building2,
-  Star, Phone, CheckCircle, XCircle, Home, ArrowLeft,
-  Calendar, Eye
+  Phone, CheckCircle, XCircle, Home, ArrowLeft, Eye
 } from 'lucide-react'
 
 interface Props {
@@ -20,7 +19,7 @@ interface Props {
 }
 
 async function getEstate(slug: string) {
-  const estate = await prisma.estate.findUnique({
+  return prisma.estate.findUnique({
     where: { slug },
     include: {
       category: true,
@@ -33,16 +32,11 @@ async function getEstate(slug: string) {
       legalPapers: { include: { legalPaperType: true } },
     },
   })
-  return estate
 }
 
 async function getSimilarEstates(estate: NonNullable<Awaited<ReturnType<typeof getEstate>>>) {
   return prisma.estate.findMany({
-    where: {
-      categoryId: estate.categoryId,
-      id: { not: estate.id },
-      status: 'AVAILABLE',
-    },
+    where: { categoryId: estate.categoryId, id: { not: estate.id }, status: 'AVAILABLE' },
     include: {
       category: true,
       images: { where: { isPrimary: true }, take: 1 },
@@ -56,19 +50,18 @@ export default async function EstateDetailPage({ params }: Props) {
   const estate = await getEstate(params.slug)
   if (!estate) notFound()
 
-  // Get locale from cookie
   const cookieStore = cookies()
   const locale = cookieStore.get('locale')?.value || 'fr'
   const t = (field: string) => getLocalizedField(estate as Record<string, any>, field, locale)
 
-  // Increment view count
   await prisma.estate.update({ where: { id: estate.id }, data: { viewCount: { increment: 1 } } })
 
   const similar = await getSimilarEstates(estate)
   const settings = await prisma.siteSettings.findMany()
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]))
-
   const primaryImage = estate.images.find((img) => img.isPrimary) || estate.images[0]
+
+  const transactionLabel = estate.transaction === 'RENT' ? 'À louer' : 'À vendre'
 
   return (
     <div className="min-h-screen bg-white">
@@ -77,151 +70,129 @@ export default async function EstateDetailPage({ params }: Props) {
       <div className="pt-20">
         {/* Back */}
         <div className="container-main py-4">
-          <Link href="/" className="btn-ghost gap-2 text-sm">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700">
             <ArrowLeft className="w-4 h-4" />
             Retour aux annonces
           </Link>
         </div>
 
         {/* Image Gallery */}
-        <div className="container-main pb-6">
-          <div className="grid grid-cols-4 grid-rows-2 gap-2 h-80 sm:h-[420px] rounded-xl overflow-hidden">
-            {estate.images.slice(0, 5).map((img, i) => (
-              <div
-                key={img.id}
-                className={i === 0 ? 'col-span-2 row-span-2' : 'col-span-1 row-span-1'}
-              >
-                <div className="relative w-full h-full bg-neutral-100">
-                  <Image
-                    src={img.url}
-                    alt={img.alt || t('title')}
-                    fill
-                    className="object-cover hover:opacity-95 transition-opacity"
-                    sizes="(max-width: 640px) 100vw, 50vw"
-                  />
-                </div>
-              </div>
-            ))}
-            {estate.images.length === 0 && (
-              <div className="col-span-4 row-span-2 bg-neutral-100 flex items-center justify-center">
-                <Home className="w-20 h-20 text-neutral-300" />
+        <div className="container-main mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-2xl overflow-hidden">
+            {primaryImage && (
+              <div className="relative aspect-[4/3] md:aspect-auto md:row-span-2">
+                <Image
+                  src={primaryImage.url}
+                  alt={t('title')}
+                  fill
+                  className="object-cover"
+                  priority
+                />
               </div>
             )}
+            {estate.images.slice(1, 5).map((img) => (
+              <div key={img.id} className="relative aspect-[4/3]">
+                <Image src={img.url} alt={t('title')} fill className="object-cover" />
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Main Content */}
+        {/* Content */}
         <div className="container-main pb-16">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left: Details */}
-            <div className="lg:col-span-2 space-y-8">
-              {/* Title & Meta */}
+            {/* Left — main info */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* Header */}
               <div>
-                <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <span className="badge bg-brand-600 text-white border-0">
-                    {estate.category.icon} {estate.category.nameFr}
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-green-100 text-green-700 font-medium">
+                    {estate.category?.nameFr}
                   </span>
-                  <span className={`badge ${estate.transactionType === 'RENT' ? 'bg-blue-100 text-blue-700' : 'bg-brand-100 text-brand-700'} border-0`}>
-                    {estate.transactionType === 'RENT' ? 'À louer' : 'À vendre'}
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-medium">
+                    {transactionLabel}
                   </span>
-                  {estate.isFeatured && (
-                    <span className="badge bg-gold-100 text-gold-700 border-0 gap-1">
-                      <Star className="w-3 h-3 fill-current" />
-                      En vedette
+                  {estate.featured && (
+                    <span className="text-xs px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-700 font-medium">
+                      Mis en avant
                     </span>
                   )}
                 </div>
-
-                <h1 className="font-display text-3xl font-bold text-neutral-900 mb-2">
-                  {t('title')}
-                </h1>
-
-                <div className="flex items-center gap-4 text-neutral-500 text-sm">
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4" />
-                    {estate.district ? `${estate.district}, ` : ''}{estate.city}
-                    {estate.address && ` — ${estate.address}`}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Eye className="w-4 h-4" />
-                    {estate.viewCount} vues
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4" />
-                    {new Date(estate.createdAt).toLocaleDateString('fr-DZ')}
-                  </span>
+                <h1 className="text-2xl md:text-3xl font-bold text-gray-900">{t('title')}</h1>
+                <div className="flex items-center gap-1.5 mt-2 text-gray-500">
+                  <MapPin className="w-4 h-4 flex-shrink-0" />
+                  <span className="text-sm">{estate.address || estate.city}</span>
+                </div>
+                <div className="mt-4">
+                  <span className="text-3xl font-bold text-green-700">{formatPrice(Number(estate.price))}</span>
+                  {estate.transaction === 'RENT' && <span className="text-gray-400 text-sm ml-1">/mois</span>}
                 </div>
               </div>
 
-              {/* Key Stats */}
+              {/* Stats */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {estate.surface && (
-                  <div className="bg-neutral-50 rounded-xl p-4 text-center">
-                    <Maximize2 className="w-5 h-5 text-brand-500 mx-auto mb-1" />
-                    <div className="font-semibold text-neutral-900">{String(estate.surface)} m²</div>
-                    <div className="text-xs text-neutral-400">Surface</div>
+                  <div className="bg-gray-50 rounded-xl p-4 text-center">
+                    <Maximize2 className="w-5 h-5 text-green-600 mx-auto mb-1" />
+                    <p className="text-lg font-bold text-gray-900">{Number(estate.surface)} m²</p>
+                    <p className="text-xs text-gray-500">Surface</p>
                   </div>
                 )}
                 {estate.rooms && (
-                  <div className="bg-neutral-50 rounded-xl p-4 text-center">
-                    <Home className="w-5 h-5 text-brand-500 mx-auto mb-1" />
-                    <div className="font-semibold text-neutral-900">{estate.rooms}</div>
-                    <div className="text-xs text-neutral-400">Pièces</div>
+                  <div className="bg-gray-50 rounded-xl p-4 text-center">
+                    <Home className="w-5 h-5 text-green-600 mx-auto mb-1" />
+                    <p className="text-lg font-bold text-gray-900">{estate.rooms}</p>
+                    <p className="text-xs text-gray-500">Pièces</p>
                   </div>
                 )}
                 {estate.bedrooms && (
-                  <div className="bg-neutral-50 rounded-xl p-4 text-center">
-                    <BedDouble className="w-5 h-5 text-brand-500 mx-auto mb-1" />
-                    <div className="font-semibold text-neutral-900">{estate.bedrooms}</div>
-                    <div className="text-xs text-neutral-400">Chambres</div>
+                  <div className="bg-gray-50 rounded-xl p-4 text-center">
+                    <BedDouble className="w-5 h-5 text-green-600 mx-auto mb-1" />
+                    <p className="text-lg font-bold text-gray-900">{estate.bedrooms}</p>
+                    <p className="text-xs text-gray-500">Chambres</p>
                   </div>
                 )}
                 {estate.bathrooms && (
-                  <div className="bg-neutral-50 rounded-xl p-4 text-center">
-                    <Bath className="w-5 h-5 text-brand-500 mx-auto mb-1" />
-                    <div className="font-semibold text-neutral-900">{estate.bathrooms}</div>
-                    <div className="text-xs text-neutral-400">SDB</div>
+                  <div className="bg-gray-50 rounded-xl p-4 text-center">
+                    <Bath className="w-5 h-5 text-green-600 mx-auto mb-1" />
+                    <p className="text-lg font-bold text-gray-900">{estate.bathrooms}</p>
+                    <p className="text-xs text-gray-500">SDB</p>
                   </div>
                 )}
               </div>
 
               {/* Description */}
-              {estate.descriptionFr && (
-                <div>
-                  <h2 className="text-lg font-semibold text-neutral-900 mb-3">Description</h2>
-                  <p className="text-neutral-600 leading-relaxed whitespace-pre-line">
-                    {estate.descriptionFr}
-                  </p>
+              {t('description') && (
+                <div className="bg-gray-50 rounded-xl p-6">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Description</h2>
+                  <p className="text-gray-600 leading-relaxed whitespace-pre-line">{t('description')}</p>
                 </div>
               )}
 
               {/* Properties */}
               {estate.properties.length > 0 && (
                 <div>
-                  <h2 className="text-lg font-semibold text-neutral-900 mb-3">Caractéristiques</h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {estate.properties.map((prop) => (
-                      <div key={prop.id} className="flex justify-between items-center py-2 px-3 bg-neutral-50 rounded-lg">
-                        <span className="text-sm text-neutral-500">{prop.propertyType.nameFr}</span>
-                        <span className="text-sm font-medium text-neutral-800">
-                          {prop.value}{prop.propertyType.unit ? ` ${prop.propertyType.unit}` : ''}
-                        </span>
-                      </div>
+                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Propriétés</h2>
+                  <div className="flex flex-wrap gap-2">
+                    {estate.properties.map((p) => (
+                      <span key={p.id} className="px-3 py-1.5 bg-green-50 border border-green-100 rounded-full text-sm text-green-700">
+                        {p.propertyType.nameFr}
+                      </span>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Equipments */}
+              {/* Equipment */}
               {estate.equipments.length > 0 && (
                 <div>
-                  <h2 className="text-lg font-semibold text-neutral-900 mb-3">Équipements</h2>
-                  <div className="flex flex-wrap gap-2">
-                    {estate.equipments.map((eq) => (
-                      <span key={eq.id} className="flex items-center gap-2 px-3 py-1.5 bg-brand-50 text-brand-700 rounded-full text-sm font-medium">
-                        {eq.equipmentType.icon && <span>{eq.equipmentType.icon}</span>}
-                        {eq.equipmentType.nameFr}
-                      </span>
+                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Équipements</h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {estate.equipments.map((e) => (
+                      <div key={e.id} className="flex items-center gap-2 text-sm text-gray-700">
+                        <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                        {e.equipmentType.nameFr}
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -230,13 +201,13 @@ export default async function EstateDetailPage({ params }: Props) {
               {/* Functionalities */}
               {estate.functionalities.length > 0 && (
                 <div>
-                  <h2 className="text-lg font-semibold text-neutral-900 mb-3">Fonctionnalités</h2>
-                  <div className="flex flex-wrap gap-2">
-                    {estate.functionalities.map((fn) => (
-                      <span key={fn.id} className="flex items-center gap-2 px-3 py-1.5 bg-gold-50 text-gold-700 rounded-full text-sm font-medium">
-                        {fn.functionalityType.icon && <span>{fn.functionalityType.icon}</span>}
-                        {fn.functionalityType.nameFr}
-                      </span>
+                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Fonctionnalités</h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {estate.functionalities.map((f) => (
+                      <div key={f.id} className="flex items-center gap-2 text-sm text-gray-700">
+                        <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                        {f.functionalityType.nameFr}
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -245,34 +216,26 @@ export default async function EstateDetailPage({ params }: Props) {
               {/* Nearby */}
               {estate.nearbyPlaces.length > 0 && (
                 <div>
-                  <h2 className="text-lg font-semibold text-neutral-900 mb-3">À proximité</h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {estate.nearbyPlaces.map((nb) => (
-                      <div key={nb.id} className="flex items-center gap-2 text-sm text-neutral-600 bg-neutral-50 rounded-lg px-3 py-2">
-                        <span>{nb.nearbyType.icon}</span>
-                        <span>{nb.nearbyType.nameFr}</span>
-                        {nb.distance && <span className="text-neutral-400 ml-auto">{nb.distance}</span>}
-                      </div>
+                  <h2 className="text-lg font-semibold text-gray-900 mb-3">À proximité</h2>
+                  <div className="flex flex-wrap gap-2">
+                    {estate.nearbyPlaces.map((n) => (
+                      <span key={n.id} className="px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-full text-sm text-blue-700">
+                        {n.nearbyType.nameFr}
+                      </span>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Legal Papers */}
+              {/* Legal papers */}
               {estate.legalPapers.length > 0 && (
                 <div>
-                  <h2 className="text-lg font-semibold text-neutral-900 mb-3">Documents légaux</h2>
-                  <div className="space-y-2">
-                    {estate.legalPapers.map((lp) => (
-                      <div key={lp.id} className="flex items-center gap-3 py-2">
-                        {lp.isAvailable ? (
-                          <CheckCircle className="w-5 h-5 text-brand-500 flex-shrink-0" />
-                        ) : (
-                          <XCircle className="w-5 h-5 text-neutral-300 flex-shrink-0" />
-                        )}
-                        <span className={`text-sm ${lp.isAvailable ? 'text-neutral-700' : 'text-neutral-400'}`}>
-                          {lp.legalPaperType.nameFr}
-                        </span>
+                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Documents légaux</h2>
+                  <div className="grid grid-cols-2 gap-2">
+                    {estate.legalPapers.map((l) => (
+                      <div key={l.id} className="flex items-center gap-2 text-sm text-gray-700">
+                        <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                        {l.legalPaperType.nameFr}
                       </div>
                     ))}
                   </div>
@@ -281,20 +244,18 @@ export default async function EstateDetailPage({ params }: Props) {
 
               {/* Owner */}
               {estate.owner && (
-                <div className="bg-neutral-50 rounded-xl p-5">
-                  <h2 className="text-lg font-semibold text-neutral-900 mb-3">Propriétaire</h2>
+                <div className="bg-gray-50 rounded-xl p-5">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Propriétaire</h2>
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-brand-100 rounded-full flex items-center justify-center">
-                      <span className="text-brand-700 font-bold text-lg">
-                        {(estate.owner as any).name?.[0] || 'P'}
+                    <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                      <span className="text-green-700 font-bold text-lg">
+                        {(estate.owner as any).name?.[0]?.toUpperCase() || 'P'}
                       </span>
                     </div>
                     <div>
-                      <div className="font-medium text-neutral-900">
-                        {(estate.owner as any).name
-                      </div>
+                      <p className="font-medium text-gray-900">{(estate.owner as any).name}</p>
                       {estate.owner.phone && (
-                        <div className="text-sm text-neutral-500 flex items-center gap-1.5 mt-0.5">
+                        <div className="text-sm text-gray-500 flex items-center gap-1.5 mt-0.5">
                           <Phone className="w-3.5 h-3.5" />
                           {estate.owner.phone}
                         </div>
@@ -303,37 +264,27 @@ export default async function EstateDetailPage({ params }: Props) {
                   </div>
                 </div>
               )}
+
+              {/* Views */}
+              <div className="flex items-center gap-1.5 text-sm text-gray-400">
+                <Eye className="w-4 h-4" />
+                {estate.viewCount} vues
+              </div>
             </div>
 
-            {/* Right: Price & Order */}
+            {/* Right — sticky order form */}
             <div className="lg:col-span-1">
-              <div className="sticky top-24 space-y-4">
-                <div className="card p-6">
-                  <div className="mb-4">
-                    <div className="font-display text-3xl font-bold text-brand-700">
-                      {formatPrice(String(estate.price))}
-                    </div>
-                    {estate.transactionType === 'RENT' && (
-                      <div className="text-neutral-400 text-sm">par mois</div>
-                    )}
-                  </div>
-                  <OrderCallForm estateId={estate.id} estateTitle={t('title')} />
-                </div>
-
-                <div className="text-center text-xs text-neutral-400">
-                  Notre agent vous contactera sous 24h
-                </div>
+              <div className="sticky top-24 bg-white border border-gray-100 rounded-2xl shadow-lg p-6">
+                <OrderCallForm estateId={estate.id} estateTitle={t('title')} />
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Similar Estates */}
-        {similar.length > 0 && (
-          <div className="bg-neutral-50 py-16">
-            <div className="container-main">
-              <h2 className="section-title mb-8">Biens similaires</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {/* Similar estates */}
+          {similar.length > 0 && (
+            <div className="mt-16">
+              <h2 className="text-2xl font-bold text-gray-900 mb-6">Biens similaires</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {similar.map((s) => (
                   <EstateCard
                     key={s.id}
@@ -341,14 +292,15 @@ export default async function EstateDetailPage({ params }: Props) {
                       ...s,
                       price: Number(s.price),
                       surface: s.surface ? Number(s.surface) : null,
-                      images: s.images,
-                    }}
+                      createdAt: s.createdAt.toISOString(),
+                      updatedAt: s.updatedAt.toISOString(),
+                    } as any}
                   />
                 ))}
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <Footer settings={settingsMap} />
