@@ -1,85 +1,109 @@
 // src/lib/email.ts
-import nodemailer from 'nodemailer'
+// Uses Resend API — works on Vercel (no SMTP port blocking)
+// Fallback to nodemailer for local development
 
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_SERVER_HOST,
-  port: Number(process.env.EMAIL_SERVER_PORT) || 587,
-  secure: false,
-  auth: {
-    user: process.env.EMAIL_SERVER_USER,
-    pass: process.env.EMAIL_SERVER_PASSWORD,
-  },
-})
+async function sendViaResend(to: string, subject: string, html: string) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: process.env.EMAIL_FROM || 'ImmoPro <onboarding@resend.dev>',
+      to,
+      subject,
+      html,
+    }),
+  })
+  if (!res.ok) {
+    const err = await res.text()
+    throw new Error(`Resend error: ${err}`)
+  }
+}
 
-export async function sendNewOrderNotification({
-  name,
-  whatsapp,
-  estateTitle,
-  estateId,
-}: {
-  name: string
-  whatsapp: string
-  estateTitle: string
-  estateId: string
-}) {
-  const adminEmail = process.env.ADMIN_EMAIL
-  if (!adminEmail) return
-
+async function sendViaNodemailer(to: string, subject: string, html: string) {
+  const nodemailer = await import('nodemailer')
+  const transporter = nodemailer.default.createTransport({
+    host: process.env.EMAIL_HOST || process.env.EMAIL_SERVER_HOST,
+    port: Number(process.env.EMAIL_PORT || process.env.EMAIL_SERVER_PORT) || 587,
+    secure: false,
+    auth: {
+      user: process.env.EMAIL_USER || process.env.EMAIL_SERVER_USER,
+      pass: process.env.EMAIL_PASS || process.env.EMAIL_SERVER_PASSWORD,
+    },
+  })
   await transporter.sendMail({
     from: process.env.EMAIL_FROM,
-    to: adminEmail,
-    subject: `🔔 Nouvelle demande d'appel - ${estateTitle}`,
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: #2b6955; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
-          <h1 style="margin: 0; font-size: 20px;">Nouvelle demande d'appel</h1>
-        </div>
-        <div style="background: #f9f9f9; padding: 20px; border-radius: 0 0 8px 8px;">
-          <p><strong>Bien :</strong> ${estateTitle}</p>
-          <p><strong>Client :</strong> ${name}</p>
-          <p><strong>WhatsApp :</strong> ${whatsapp}</p>
-          <p><strong>ID du bien :</strong> ${estateId}</p>
-          <a href="${process.env.NEXTAUTH_URL}/admin/orders" 
-             style="display: inline-block; background: #2b6955; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; margin-top: 10px;">
-            Voir dans le panneau admin
-          </a>
-        </div>
-      </div>
-    `,
+    to,
+    subject,
+    html,
   })
 }
 
-export async function sendNewDemandNotification({
-  name,
-  whatsapp,
-  description,
-}: {
-  name: string
-  whatsapp: string
-  description: string
-}) {
-  const adminEmail = process.env.ADMIN_EMAIL
+async function sendEmail(to: string, subject: string, html: string) {
+  const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_ADMIN
   if (!adminEmail) return
 
-  await transporter.sendMail({
-    from: process.env.EMAIL_FROM,
-    to: adminEmail,
-    subject: `🔔 Nouvelle demande libre de ${name}`,
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: #2b6955; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
-          <h1 style="margin: 0; font-size: 20px;">Nouvelle demande libre</h1>
-        </div>
-        <div style="background: #f9f9f9; padding: 20px; border-radius: 0 0 8px 8px;">
-          <p><strong>Nom :</strong> ${name}</p>
-          <p><strong>WhatsApp :</strong> ${whatsapp}</p>
-          <p><strong>Recherche :</strong> ${description}</p>
-          <a href="${process.env.NEXTAUTH_URL}/admin/demands"
-             style="display: inline-block; background: #2b6955; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; margin-top: 10px;">
-            Voir dans le panneau admin
-          </a>
-        </div>
+  try {
+    if (process.env.RESEND_API_KEY) {
+      await sendViaResend(adminEmail, subject, html)
+    } else {
+      await sendViaNodemailer(adminEmail, subject, html)
+    }
+  } catch (error) {
+    console.error('[email] Failed to send:', error)
+  }
+}
+
+export async function sendNewOrderNotification({
+  name, whatsapp, estateTitle, estateId,
+}: {
+  name: string; whatsapp: string; estateTitle: string; estateId: string
+}) {
+  const siteUrl = process.env.NEXTAUTH_URL || ''
+  await sendEmail(
+    process.env.ADMIN_EMAIL || process.env.EMAIL_ADMIN || '',
+    `🔔 Nouvelle demande d'appel - ${estateTitle}`,
+    `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
+      <div style="background:#2b6955;color:white;padding:20px;border-radius:8px 8px 0 0">
+        <h1 style="margin:0;font-size:20px">Nouvelle demande d'appel</h1>
       </div>
-    `,
-  })
+      <div style="background:#f9f9f9;padding:20px;border-radius:0 0 8px 8px">
+        <p><strong>Bien :</strong> ${estateTitle}</p>
+        <p><strong>Client :</strong> ${name}</p>
+        <p><strong>WhatsApp :</strong> ${whatsapp}</p>
+        <a href="${siteUrl}/admin/orders"
+           style="display:inline-block;background:#2b6955;color:white;padding:10px 20px;border-radius:6px;text-decoration:none;margin-top:10px">
+          Voir dans l'admin
+        </a>
+      </div>
+    </div>`
+  )
+}
+
+export async function sendNewDemandNotification({
+  name, whatsapp, description,
+}: {
+  name: string; whatsapp: string; description: string
+}) {
+  const siteUrl = process.env.NEXTAUTH_URL || ''
+  await sendEmail(
+    process.env.ADMIN_EMAIL || process.env.EMAIL_ADMIN || '',
+    `🔔 Nouvelle demande de ${name}`,
+    `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
+      <div style="background:#2b6955;color:white;padding:20px;border-radius:8px 8px 0 0">
+        <h1 style="margin:0;font-size:20px">Nouvelle demande spéciale</h1>
+      </div>
+      <div style="background:#f9f9f9;padding:20px;border-radius:0 0 8px 8px">
+        <p><strong>Nom :</strong> ${name}</p>
+        <p><strong>WhatsApp :</strong> ${whatsapp}</p>
+        <p><strong>Recherche :</strong> ${description}</p>
+        <a href="${siteUrl}/admin/demands"
+           style="display:inline-block;background:#2b6955;color:white;padding:10px 20px;border-radius:6px;text-decoration:none;margin-top:10px">
+          Voir dans l'admin
+        </a>
+      </div>
+    </div>`
+  )
 }

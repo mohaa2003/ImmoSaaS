@@ -78,9 +78,9 @@ export default async function EstateDetailPage({ params }: Props) {
 
         {/* Image Gallery */}
         <div className="container-main mb-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-2xl overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-2xl overflow-hidden md:h-[500px]">
             {primaryImage && (
-              <div className="relative aspect-[4/3] md:aspect-auto md:row-span-2">
+              <div className="relative aspect-[4/3] md:h-full md:min-h-[400px]">
                 <Image
                   src={primaryImage.url}
                   alt={t('title')}
