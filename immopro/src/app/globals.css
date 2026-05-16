@@ -1,0 +1,194 @@
+/* src/app/globals.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --brand-primary: #2b6955;
+    --brand-light: #3a826a;
+    --brand-dark: #1e4438;
+    --gold: #d4a61a;
+    --gold-light: #e6be2a;
+    --bg: #ffffff;
+    --bg-subtle: #f8f9f8;
+    --fg: #252725;
+    --fg-muted: #6b706b;
+    --border: #e3e5e3;
+    --radius: 0.75rem;
+  }
+
+  * {
+    border-color: var(--border);
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-white text-neutral-950;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Arabic RTL support */
+  [lang="ar"], [dir="rtl"] {
+    font-family: var(--font-arabic), 'Segoe UI', Tahoma, Arial, sans-serif;
+    direction: rtl;
+    text-align: right;
+  }
+}
+
+@layer components {
+  .container-main {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 
+           bg-brand-600 hover:bg-brand-700 text-white 
+           px-5 py-2.5 rounded-lg font-medium text-sm
+           transition-all duration-200 shadow-sm hover:shadow
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2
+           bg-white hover:bg-neutral-50 text-brand-700
+           border border-brand-200 hover:border-brand-300
+           px-5 py-2.5 rounded-lg font-medium text-sm
+           transition-all duration-200;
+  }
+
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2
+           bg-gold-500 hover:bg-gold-600 text-white
+           px-5 py-2.5 rounded-lg font-medium text-sm
+           transition-all duration-200 shadow-sm hover:shadow;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2
+           text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100
+           px-4 py-2 rounded-lg font-medium text-sm
+           transition-all duration-200;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-2.5 rounded-lg border border-neutral-200
+           bg-white text-neutral-900 placeholder-neutral-400
+           focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+           transition-all duration-200 text-sm;
+  }
+
+  .card {
+    @apply bg-white rounded-xl border border-neutral-100 shadow-card
+           hover:shadow-card-hover transition-all duration-200;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-green {
+    @apply badge bg-brand-50 text-brand-700 border border-brand-100;
+  }
+
+  .badge-gold {
+    @apply badge bg-gold-50 text-gold-700 border border-gold-100;
+  }
+
+  .badge-red {
+    @apply badge bg-red-50 text-red-700 border border-red-100;
+  }
+
+  .badge-gray {
+    @apply badge bg-neutral-100 text-neutral-600;
+  }
+
+  .section-title {
+    @apply font-display text-3xl sm:text-4xl font-bold text-neutral-900;
+  }
+
+  .section-subtitle {
+    @apply text-neutral-500 text-lg mt-2;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { @apply bg-neutral-300 rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-neutral-400; }
+
+  /* Animated underline for nav links */
+  .nav-link {
+    @apply relative text-neutral-600 hover:text-neutral-900 font-medium text-sm
+           transition-colors duration-200;
+  }
+
+  .nav-link::after {
+    content: '';
+    @apply absolute bottom-0 left-0 w-0 h-0.5 bg-brand-500 
+           transition-all duration-200;
+  }
+
+  .nav-link:hover::after,
+  .nav-link.active::after {
+    @apply w-full;
+  }
+
+  /* Estate card image hover */
+  .estate-image-wrapper {
+    @apply overflow-hidden rounded-t-xl;
+  }
+
+  .estate-image-wrapper img {
+    @apply transition-transform duration-500 hover:scale-105;
+  }
+
+  /* Admin sidebar */
+  .sidebar-link {
+    @apply flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium
+           text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50
+           transition-all duration-150;
+  }
+
+  .sidebar-link.active {
+    @apply bg-brand-50 text-brand-700 hover:bg-brand-50;
+  }
+
+  /* Skeleton loading */
+  .skeleton {
+    @apply animate-pulse bg-neutral-100 rounded;
+  }
+
+  /* Fade in animation */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-in {
+    animation: fadeIn 0.4s ease-out forwards;
+  }
+
+  .fade-in-delay-1 { animation-delay: 0.1s; opacity: 0; }
+  .fade-in-delay-2 { animation-delay: 0.2s; opacity: 0; }
+  .fade-in-delay-3 { animation-delay: 0.3s; opacity: 0; }
+
+  /* Gold shimmer for featured */
+  @keyframes shimmer {
+    0% { background-position: -200% center; }
+    100% { background-position: 200% center; }
+  }
+
+  .featured-shimmer {
+    background: linear-gradient(90deg, #d4a61a 0%, #f5e793 50%, #d4a61a 100%);
+    background-size: 200% auto;
+    animation: shimmer 3s linear infinite;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}

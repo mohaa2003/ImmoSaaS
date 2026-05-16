@@ -1,0 +1,466 @@
+'use client';
+
+import { useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { Upload, X, Plus, Loader2, Building2 } from 'lucide-react';
+
+interface Owner { id: string; name: string }
+interface Category { id: string; nameFr: string }
+interface PropType { id: string; nameFr: string }
+interface EquipType { id: string; nameFr: string }
+interface FuncType { id: string; nameFr: string }
+interface NearbyType { id: string; nameFr: string }
+interface LegalType { id: string; nameFr: string }
+
+interface Props {
+  estate?: Record<string, unknown>;
+  owners: Owner[];
+  categories: Category[];
+  propertyTypes: PropType[];
+  equipmentTypes: EquipType[];
+  functionalityTypes: FuncType[];
+  nearbyTypes: NearbyType[];
+  legalPaperTypes: LegalType[];
+}
+
+export default function EstateForm({
+  estate, owners, categories, propertyTypes,
+  equipmentTypes, functionalityTypes, nearbyTypes, legalPaperTypes
+}: Props) {
+  const router = useRouter();
+  const isEdit = !!estate;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [loading, setLoading] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [error, setError] = useState('');
+
+  const [form, setForm] = useState({
+    titleFr: (estate?.titleFr as string) || '',
+    titleAr: (estate?.titleAr as string) || '',
+    titleEn: (estate?.titleEn as string) || '',
+    descriptionFr: (estate?.descriptionFr as string) || '',
+    descriptionAr: (estate?.descriptionAr as string) || '',
+    descriptionEn: (estate?.descriptionEn as string) || '',
+    categoryId: (estate?.categoryId as string) || '',
+    ownerId: (estate?.ownerId as string) || '',
+    transaction: (estate?.transaction as string) || 'SALE',
+    status: (estate?.status as string) || 'AVAILABLE',
+    price: String((estate?.price as number) || ''),
+    city: (estate?.city as string) || '',
+    address: (estate?.address as string) || '',
+    surface: String((estate?.surface as number) || ''),
+    rooms: String((estate?.rooms as number) || ''),
+    featured: (estate?.featured as boolean) || false,
+  });
+
+  const [images, setImages] = useState<Array<{ url: string; isMain: boolean }>>(
+    (estate?.images as Array<{ url: string; isMain: boolean }>) || []
+  );
+  const [selectedProperties, setSelectedProperties] = useState<string[]>(
+    ((estate as Record<string, unknown>)?.properties as Array<{ propertyTypeId: string }>)?.map((p) => p.propertyTypeId) || []
+  );
+  const [selectedEquipment, setSelectedEquipment] = useState<string[]>(
+    ((estate as Record<string, unknown>)?.equipment as Array<{ equipmentTypeId: string }>)?.map((e) => e.equipmentTypeId) || []
+  );
+  const [selectedFunctionalities, setSelectedFunctionalities] = useState<string[]>(
+    ((estate as Record<string, unknown>)?.functionalities as Array<{ functionalityTypeId: string }>)?.map((f) => f.functionalityTypeId) || []
+  );
+  const [selectedNearby, setSelectedNearby] = useState<string[]>(
+    ((estate as Record<string, unknown>)?.nearby as Array<{ nearbyTypeId: string }>)?.map((n) => n.nearbyTypeId) || []
+  );
+  const [selectedLegalPapers, setSelectedLegalPapers] = useState<string[]>(
+    ((estate as Record<string, unknown>)?.legalPapers as Array<{ legalPaperTypeId: string }>)?.map((l) => l.legalPaperTypeId) || []
+  );
+
+  const handleImageUpload = async (files: FileList) => {
+    setUploadingImages(true);
+    for (const file of Array.from(files)) {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      if (res.ok) {
+        const data = await res.json();
+        setImages((prev) => [...prev, { url: data.url, isMain: prev.length === 0 }]);
+      }
+    }
+    setUploadingImages(false);
+  };
+
+  const toggleItem = (
+    list: string[],
+    setList: React.Dispatch<React.SetStateAction<string[]>>,
+    id: string
+  ) => {
+    setList((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    const payload = {
+      ...form,
+      price: parseFloat(form.price),
+      surface: form.surface ? parseFloat(form.surface) : undefined,
+      rooms: form.rooms ? parseInt(form.rooms) : undefined,
+      images,
+      propertyTypeIds: selectedProperties,
+      equipmentTypeIds: selectedEquipment,
+      functionalityTypeIds: selectedFunctionalities,
+      nearbyTypeIds: selectedNearby,
+      legalPaperTypeIds: selectedLegalPapers,
+    };
+
+    const url = isEdit ? `/api/estates/${estate!.id}` : '/api/estates';
+    const method = isEdit ? 'PATCH' : 'POST';
+
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const data = await res.json();
+      const errMsg = typeof data.error === 'string' ? data.error : Array.isArray(data.error) ? data.error.map((e: any) => e.message || String(e)).join(', ') : 'Une erreur est survenue'; setError(errMsg);
+      setLoading(false);
+      return;
+    }
+
+    router.push('/admin/estates');
+    router.refresh();
+  };
+
+  return (
+    <div className="p-6 max-w-5xl mx-auto">
+      <div className="mb-6">
+        <h1 className="text-2xl font-playfair font-bold text-gray-900">
+          {isEdit ? 'Modifier le bien' : 'Ajouter un bien'}
+        </h1>
+        <p className="text-gray-500 text-sm mt-1">
+          {isEdit ? 'Modifiez les informations du bien' : 'Remplissez les informations du nouveau bien'}
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 text-sm">{error}</div>
+        )}
+
+        {/* Basic Info */}
+        <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
+          <h2 className="font-semibold text-gray-900">Informations de base</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Titre (Français) *</label>
+              <input
+                type="text"
+                value={form.titleFr}
+                onChange={(e) => setForm({ ...form, titleFr: e.target.value })}
+                required
+                className="input-field"
+                placeholder="ex: Appartement F3 moderne à Alger"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Titre (Arabe)</label>
+              <input
+                type="text"
+                value={form.titleAr}
+                onChange={(e) => setForm({ ...form, titleAr: e.target.value })}
+                className="input-field text-right"
+                dir="rtl"
+                placeholder="العنوان بالعربية"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Titre (Anglais)</label>
+              <input
+                type="text"
+                value={form.titleEn}
+                onChange={(e) => setForm({ ...form, titleEn: e.target.value })}
+                className="input-field"
+                placeholder="Title in English"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Description (Français)</label>
+            <textarea
+              value={form.descriptionFr}
+              onChange={(e) => setForm({ ...form, descriptionFr: e.target.value })}
+              rows={4}
+              className="input-field resize-none"
+              placeholder="Description détaillée du bien..."
+            />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Description (Arabe)</label>
+              <textarea
+                value={form.descriptionAr}
+                onChange={(e) => setForm({ ...form, descriptionAr: e.target.value })}
+                rows={3}
+                className="input-field resize-none text-right"
+                dir="rtl"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Description (Anglais)</label>
+              <textarea
+                value={form.descriptionEn}
+                onChange={(e) => setForm({ ...form, descriptionEn: e.target.value })}
+                rows={3}
+                className="input-field resize-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Category & Type */}
+        <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
+          <h2 className="font-semibold text-gray-900">Catégorie & Transaction</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Catégorie *</label>
+              <select
+                value={form.categoryId}
+                onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                required
+                className="input-field"
+              >
+                <option value="">Sélectionner...</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nameFr}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Transaction *</label>
+              <select
+                value={form.transaction}
+                onChange={(e) => setForm({ ...form, transaction: e.target.value })}
+                className="input-field"
+              >
+                <option value="SALE">Vente</option>
+                <option value="RENT">Location</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Statut</label>
+              <select
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                className="input-field"
+              >
+                <option value="AVAILABLE">Disponible</option>
+                <option value="UNAVAILABLE">Indisponible</option>
+                <option value="RENTED">Loué</option>
+                <option value="SOLD">Vendu</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Propriétaire</label>
+              <select
+                value={form.ownerId}
+                onChange={(e) => setForm({ ...form, ownerId: e.target.value })}
+                className="input-field"
+              >
+                <option value="">Aucun</option>
+                {owners.map((o) => (
+                  <option key={o.id} value={o.id}>{o.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              id="featured"
+              checked={form.featured}
+              onChange={(e) => setForm({ ...form, featured: e.target.checked })}
+              className="w-4 h-4 accent-green-600"
+            />
+            <label htmlFor="featured" className="text-sm text-gray-700">Mettre en avant (Featured)</label>
+          </div>
+        </div>
+
+        {/* Price & Location */}
+        <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
+          <h2 className="font-semibold text-gray-900">Prix & Localisation</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Prix (DZD) *</label>
+              <input
+                type="number"
+                value={form.price}
+                onChange={(e) => setForm({ ...form, price: e.target.value })}
+                required
+                min="0"
+                className="input-field"
+                placeholder="ex: 15000000"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Surface (m²)</label>
+              <input
+                type="number"
+                value={form.surface}
+                onChange={(e) => setForm({ ...form, surface: e.target.value })}
+                min="0"
+                className="input-field"
+                placeholder="ex: 85"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Nombre de pièces</label>
+              <input
+                type="number"
+                value={form.rooms}
+                onChange={(e) => setForm({ ...form, rooms: e.target.value })}
+                min="0"
+                className="input-field"
+                placeholder="ex: 3"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Ville *</label>
+              <input
+                type="text"
+                value={form.city}
+                onChange={(e) => setForm({ ...form, city: e.target.value })}
+                required
+                className="input-field"
+                placeholder="ex: Alger"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Adresse complète</label>
+              <input
+                type="text"
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                className="input-field"
+                placeholder="ex: Rue Didouche Mourad, Alger Centre"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Images */}
+        <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
+          <h2 className="font-semibold text-gray-900">Photos</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            {images.map((img, i) => (
+              <div key={i} className="relative group aspect-square rounded-xl overflow-hidden border-2 border-gray-200">
+                <img src={img.url} alt="" className="w-full h-full object-cover" />
+                {img.isMain && (
+                  <span className="absolute top-1 left-1 bg-green-600 text-white text-xs px-1.5 py-0.5 rounded">
+                    Principal
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setImages((prev) => prev.filter((_, j) => j !== i))}
+                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+                {!img.isMain && (
+                  <button
+                    type="button"
+                    onClick={() => setImages((prev) => prev.map((im, j) => ({ ...im, isMain: j === i })))}
+                    className="absolute bottom-1 left-1 bg-white/90 text-xs px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity text-green-700 font-medium"
+                  >
+                    Principal
+                  </button>
+                )}
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingImages}
+              className="aspect-square rounded-xl border-2 border-dashed border-gray-300 hover:border-green-400 flex flex-col items-center justify-center gap-2 text-gray-400 hover:text-green-600 transition-colors"
+            >
+              {uploadingImages ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <>
+                  <Upload className="w-5 h-5" />
+                  <span className="text-xs">Ajouter</span>
+                </>
+              )}
+            </button>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => e.target.files && handleImageUpload(e.target.files)}
+          />
+        </div>
+
+        {/* Checkboxes sections */}
+        {[
+          { title: 'Propriétés', items: propertyTypes, selected: selectedProperties, setSelected: setSelectedProperties },
+          { title: 'Équipements', items: equipmentTypes, selected: selectedEquipment, setSelected: setSelectedEquipment },
+          { title: 'Fonctionnalités', items: functionalityTypes, selected: selectedFunctionalities, setSelected: setSelectedFunctionalities },
+          { title: 'Installations proches', items: nearbyTypes, selected: selectedNearby, setSelected: setSelectedNearby },
+          { title: 'Documents légaux', items: legalPaperTypes, selected: selectedLegalPapers, setSelected: setSelectedLegalPapers },
+        ].map(({ title, items, selected, setSelected }) => (
+          <div key={title} className="bg-white rounded-xl border border-gray-100 p-6">
+            <h2 className="font-semibold text-gray-900 mb-4">{title}</h2>
+            <div className="flex flex-wrap gap-2">
+              {items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => toggleItem(selected, setSelected, item.id)}
+                  className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                    selected.includes(item.id)
+                      ? 'bg-green-600 text-white border-green-600'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
+                  }`}
+                >
+                  {item.nameFr}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        {/* Actions */}
+        <div className="flex items-center justify-end gap-3 pb-6">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="px-6 py-2.5 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn-primary px-6 py-2.5 rounded-xl flex items-center gap-2"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Enregistrement...
+              </>
+            ) : (
+              isEdit ? 'Enregistrer les modifications' : 'Créer le bien'
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
