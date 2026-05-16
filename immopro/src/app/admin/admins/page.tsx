@@ -11,7 +11,6 @@ interface Admin {
   createdAt: string;
 }
 
-
 const emptyForm = { name: '', email: '', password: '', role: 'ADMIN' };
 
 export default function AdminAdminsPage() {
