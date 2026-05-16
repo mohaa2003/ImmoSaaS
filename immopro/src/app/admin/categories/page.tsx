@@ -10,7 +10,6 @@ interface Category {
   nameAr: string;
   nameEn: string;
   icon: string;
-  color: string;
   order: number;
   _count?: { estates: number };
 }
@@ -23,7 +22,7 @@ export default function AdminCategoriesPage() {
   const [editing, setEditing] = useState<Category | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const empty = { nameFr: '', nameAr: '', nameEn: '', icon: '🏠', color: '#2b6955', order: 0 };
+  const empty = { nameFr: '', nameAr: '', nameEn: '', icon: '🏠', order: 0 };
   const [form, setForm] = useState(empty);
 
   useEffect(() => {
@@ -61,7 +60,7 @@ export default function AdminCategoriesPage() {
 
   const handleEdit = (cat: Category) => {
     setEditing(cat);
-    setForm({ nameFr: cat.nameFr, nameAr: cat.nameAr || '', nameEn: cat.nameEn || '', icon: cat.icon || '🏠', color: cat.color || '#2b6955', order: cat.order || 0 });
+    setForm({ nameFr: cat.nameFr, nameAr: cat.nameAr || '', nameEn: cat.nameEn || '', icon: cat.icon || '🏠', order: cat.order || 0 });
     setShowForm(true);
   };
 

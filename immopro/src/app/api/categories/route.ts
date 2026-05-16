@@ -21,7 +21,6 @@ const categorySchema = z.object({
   nameAr: z.string().optional().default(''),
   nameEn: z.string().optional().default(''),
   icon: z.string().optional().default('🏠'),
-  color: z.string().optional().default('#2b6955'),
   order: z.number().int().optional().default(0),
 })
 

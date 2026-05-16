@@ -1,4 +1,3 @@
-// src/app/api/estates/[id]/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
@@ -18,14 +17,11 @@ const fullInclude = {
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const estate = await prisma.estate.findUnique({
-      where: { id: params.id },
-      include: fullInclude,
-    })
+    const estate = await prisma.estate.findUnique({ where: { id: params.id }, include: fullInclude })
     if (!estate) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     return NextResponse.json(estate)
   } catch (error) {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: String(error) }, { status: 500 })
   }
 }
 
@@ -39,19 +35,20 @@ const updateSchema = z.object({
   categoryId: z.string().optional(),
   ownerId: z.string().nullable().optional(),
   transaction: z.enum(['RENT', 'SALE']).optional(),
-  status: z.enum(['AVAILABLE', 'RENTED', 'SOLD', 'RESERVED', 'UNAVAILABLE']).optional(),
+  status: z.enum(['AVAILABLE', 'RENTED', 'SOLD', 'UNAVAILABLE']).optional(),
   price: z.number().positive().optional(),
   city: z.string().optional(),
-  district: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
   surface: z.number().optional().nullable(),
   rooms: z.number().int().optional().nullable(),
-  bedrooms: z.number().int().optional().nullable(),
-  bathrooms: z.number().int().optional().nullable(),
-  floors: z.number().int().optional().nullable(),
-  floor: z.number().int().optional().nullable(),
-  yearBuilt: z.number().int().optional().nullable(),
   featured: z.boolean().optional(),
+  // Relations — arrays of IDs
+  images: z.array(z.object({ url: z.string(), isMain: z.boolean().optional() })).optional(),
+  propertyTypeIds: z.array(z.string()).optional(),
+  equipmentTypeIds: z.array(z.string()).optional(),
+  functionalityTypeIds: z.array(z.string()).optional(),
+  nearbyTypeIds: z.array(z.string()).optional(),
+  legalPaperTypeIds: z.array(z.string()).optional(),
 }).partial()
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
@@ -61,26 +58,98 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   try {
     const body = await req.json()
     const data = updateSchema.parse(body)
+    const id = params.id
 
-    // Clean nullable fields — empty string → null to avoid FK violations
-    const cleanData: Record<string, unknown> = { ...data }
-    if (cleanData.ownerId === '' || cleanData.ownerId === undefined) cleanData.ownerId = null
-    
-    // Handle relations separately — don't pass arrays directly to update
-    const { images, propertyTypeIds, equipmentTypeIds, functionalityTypeIds, nearbyTypeIds, legalPaperTypeIds, ...scalarData } = cleanData as any
+    // Separate scalar fields from relation arrays
+    const {
+      images, propertyTypeIds, equipmentTypeIds,
+      functionalityTypeIds, nearbyTypeIds, legalPaperTypeIds,
+      ownerId, ...scalarFields
+    } = data
 
-    const estate = await prisma.estate.update({
-      where: { id: params.id },
-      data: scalarData,
-      include: fullInclude,
-    })
+    // Build scalar update data
+    const updateData: Record<string, unknown> = { ...scalarFields }
+    // Fix empty ownerId → null
+    updateData.ownerId = (ownerId === '' || ownerId === undefined) ? null : ownerId
 
+    // Update scalar fields
+    await prisma.estate.update({ where: { id }, data: updateData })
+
+    // Update images if provided
+    if (images !== undefined) {
+      await prisma.estateImage.deleteMany({ where: { estateId: id } })
+      if (images.length > 0) {
+        await prisma.estateImage.createMany({
+          data: images.map((img, i) => ({
+            estateId: id,
+            url: img.url,
+            isPrimary: img.isMain || i === 0,
+            order: i,
+          })),
+        })
+      }
+    }
+
+    // Update properties if provided
+    if (propertyTypeIds !== undefined) {
+      await prisma.estateProperty.deleteMany({ where: { estateId: id } })
+      if (propertyTypeIds.length > 0) {
+        await prisma.estateProperty.createMany({
+          data: propertyTypeIds.map((pid) => ({ estateId: id, propertyTypeId: pid, value: '' })),
+        })
+      }
+    }
+
+    // Update equipment if provided
+    if (equipmentTypeIds !== undefined) {
+      await prisma.estateEquipment.deleteMany({ where: { estateId: id } })
+      if (equipmentTypeIds.length > 0) {
+        await prisma.estateEquipment.createMany({
+          data: equipmentTypeIds.map((eid) => ({ estateId: id, equipmentTypeId: eid })),
+        })
+      }
+    }
+
+    // Update functionalities if provided
+    if (functionalityTypeIds !== undefined) {
+      await prisma.estateFunctionality.deleteMany({ where: { estateId: id } })
+      if (functionalityTypeIds.length > 0) {
+        await prisma.estateFunctionality.createMany({
+          data: functionalityTypeIds.map((fid) => ({ estateId: id, functionalityTypeId: fid })),
+        })
+      }
+    }
+
+    // Update nearby if provided
+    if (nearbyTypeIds !== undefined) {
+      await prisma.estateNearby.deleteMany({ where: { estateId: id } })
+      if (nearbyTypeIds.length > 0) {
+        await prisma.estateNearby.createMany({
+          data: nearbyTypeIds.map((nid) => ({ estateId: id, nearbyTypeId: nid })),
+        })
+      }
+    }
+
+    // Update legal papers if provided
+    if (legalPaperTypeIds !== undefined) {
+      await prisma.estateLegalPaper.deleteMany({ where: { estateId: id } })
+      if (legalPaperTypeIds.length > 0) {
+        await prisma.estateLegalPaper.createMany({
+          data: legalPaperTypeIds.map((lid) => ({ estateId: id, legalPaperTypeId: lid })),
+        })
+      }
+    }
+
+    // Return full updated estate
+    const estate = await prisma.estate.findUnique({ where: { id }, include: fullInclude })
     return NextResponse.json(estate)
+
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors }, { status: 400 })
+      return NextResponse.json({ error: error.errors.map((e: any) => e.message).join(', ') }, { status: 400 })
     }
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+    console.error('[PATCH /api/estates/id]', error)
+    return NextResponse.json({ error: String(error) }, { status: 500 })
   }
 }
 
@@ -89,9 +158,14 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   try {
-    await prisma.estate.delete({ where: { id: params.id } })
+    const id = params.id
+    // Delete records that don't have cascade configured
+    await prisma.sale.deleteMany({ where: { estateId: id } })
+    await prisma.order.deleteMany({ where: { estateId: id } })
+    await prisma.estate.delete({ where: { id } })
     return NextResponse.json({ success: true })
-  } catch {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  } catch (error) {
+    console.error('[DELETE /api/estates/id]', error)
+    return NextResponse.json({ error: String(error) }, { status: 500 })
   }
 }

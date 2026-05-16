@@ -76,7 +76,7 @@ export async function GET(req: NextRequest) {
       prisma.order.findMany({
         where,
         include: {
-          estate: { select: { id: true, titleFr: true, slug: true, price: true } },
+          estate: { select: { id: true, titleFr: true, city: true, slug: true, images: { take: 1, where: { isPrimary: true } } } },
           client: true,
         },
         orderBy: { createdAt: 'desc' },
