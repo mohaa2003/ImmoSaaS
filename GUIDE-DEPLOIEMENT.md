@@ -13,6 +13,7 @@ Ce guide vous accompagne de A à Z : installation locale → base de données Ra
 - Email : Gmail SMTP (ou autre)
 - Hébergement : Vercel
 
+
 ---
 
 ## PARTIE 1 — Préparation locale
