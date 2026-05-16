@@ -286,12 +286,12 @@ export default async function EstateDetailPage({ params }: Props) {
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-brand-100 rounded-full flex items-center justify-center">
                       <span className="text-brand-700 font-bold text-lg">
-                        {estate.owner.firstName[0]}
+                        {(estate.owner as any).name?.[0] || 'P'}
                       </span>
                     </div>
                     <div>
                       <div className="font-medium text-neutral-900">
-                        {estate.owner.firstName} {estate.owner.lastName}
+                        {(estate.owner as any).name
                       </div>
                       {estate.owner.phone && (
                         <div className="text-sm text-neutral-500 flex items-center gap-1.5 mt-0.5">

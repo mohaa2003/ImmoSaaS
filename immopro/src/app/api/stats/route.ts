@@ -109,7 +109,7 @@ export async function GET(req: NextRequest) {
       })),
       recentOrders: recentOrders.map((o) => ({
         id: o.id,
-        firstName: o.firstName,
+        name: o.name,
         whatsapp: o.whatsapp,
         estateTitle: o.estate.titleFr,
         createdAt: o.createdAt.toISOString(),
