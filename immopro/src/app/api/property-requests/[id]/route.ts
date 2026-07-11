@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { generateSlug } from '@/lib/utils'
 
 export async function PATCH(
   req: NextRequest,
@@ -13,16 +14,101 @@ export async function PATCH(
   const body = await req.json()
   const { status, notes } = body
 
+  const existing = await prisma.propertyRequest.findUnique({
+    where: { id: params.id },
+  })
+  if (!existing) {
+    return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
+  }
+
+  if (status === 'ACCEPTED' && existing.status !== 'ACCEPTED') {
+    if (existing.estateId) {
+      const updated = await prisma.propertyRequest.update({
+        where: { id: params.id },
+        data: { ...(status && { status }), ...(notes !== undefined && { notes }) },
+        include: { category: true, estate: true },
+      })
+      return NextResponse.json(updated)
+    }
+
+    const owner = await findOrCreateOwner({
+      name: existing.ownerName,
+      phone: existing.ownerPhone,
+      whatsapp: existing.ownerWhatsapp,
+      email: existing.ownerEmail,
+    })
+
+    const slug = generateSlug(existing.title)
+
+    const estate = await prisma.estate.create({
+      data: {
+        titleFr: existing.title,
+        titleAr: existing.title,
+        titleEn: existing.title,
+        descriptionFr: existing.description,
+        descriptionAr: existing.description,
+        descriptionEn: existing.description,
+        slug,
+        categoryId: existing.categoryId!,
+        ownerId: owner.id,
+        transaction: existing.transaction,
+        price: existing.price ?? 0,
+        city: existing.city,
+        district: existing.district,
+        address: existing.address,
+        surface: existing.surface,
+        rooms: existing.rooms,
+        bedrooms: existing.bedrooms,
+        bathrooms: existing.bathrooms,
+      },
+    })
+
+    console.log(`[property-requests] Estate ${estate.id} created from request ${params.id}`)
+
+    const updated = await prisma.propertyRequest.update({
+      where: { id: params.id },
+      data: {
+        status: 'ACCEPTED',
+        estateId: estate.id,
+        ...(notes !== undefined && { notes }),
+      },
+      include: { category: true, estate: true },
+    })
+
+    return NextResponse.json(updated)
+  }
+
   const updated = await prisma.propertyRequest.update({
     where: { id: params.id },
     data: {
       ...(status && { status }),
       ...(notes !== undefined && { notes }),
     },
-    include: { category: true },
+    include: { category: true, estate: true },
   })
 
   return NextResponse.json(updated)
+}
+
+async function findOrCreateOwner(data: {
+  name: string
+  phone: string
+  whatsapp?: string | null
+  email?: string | null
+}) {
+  const existing = await prisma.owner.findFirst({
+    where: { phone: data.phone },
+  })
+  if (existing) return existing
+
+  return prisma.owner.create({
+    data: {
+      name: data.name,
+      phone: data.phone,
+      whatsapp: data.whatsapp || null,
+      email: data.email || null,
+    },
+  })
 }
 
 export async function DELETE(

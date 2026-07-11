@@ -242,6 +242,18 @@ RBAC Rules:
 | i18n keys: propertyRequest.* (38 keys) | `locales/fr/`, `locales/en/`, `locales/ar/` | ✅ Added |
 | Category names resolved by locale in deposer | `app/deposer/page.tsx` | ✅ Added |
 
+### Property Request → Estate Auto-Creation ✅
+| Task | File | Status |
+|------|------|--------|
+| `estateId` + `estate` relation on PropertyRequest | `prisma/schema.prisma` | ✅ Added |
+| `propertyRequests` reverse relation on Estate | `prisma/schema.prisma` | ✅ Added |
+| PATCH ACCEPTED: create Estate + find/create Owner | `api/property-requests/[id]/route.ts` | ✅ Implemented |
+| PATCH ACCEPTED: idempotent (skips if already accepted) | `api/property-requests/[id]/route.ts` | ✅ Implemented |
+| DELETE does NOT delete the created estate | `api/property-requests/[id]/route.ts` | ✅ Safe (no cascade) |
+| Admin detail modal: "Voir l'annonce" link when accepted | `admin/property-requests/page.tsx` | ✅ Added |
+| GET endpoint includes `estate: { slug }` | `api/property-requests/route.ts` | ✅ Added |
+| Toast: "Annonce acceptée et ajoutée aux biens" | `admin/property-requests/page.tsx` | ✅ Added |
+
 ## [ORPHANS & PENDING]
 
 ### Critical (Must Fix Before Delivery)

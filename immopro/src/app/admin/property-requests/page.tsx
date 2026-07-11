@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Loader2, Eye, Check, X, Trash2, Phone, MapPin, DollarSign, MessageSquare } from 'lucide-react'
+import { Loader2, Eye, Check, X, Trash2, Phone, MapPin, DollarSign, MessageSquare, ExternalLink } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 
 interface PropertyRequest {
@@ -23,6 +23,8 @@ interface PropertyRequest {
   ownerEmail: string | null
   status: string
   notes: string | null
+  estateId: string | null
+  estate?: { slug: string } | null
   createdAt: string
   category?: { nameFr: string } | null
 }
@@ -64,12 +66,14 @@ export default function AdminPropertyRequestsPage() {
       body: JSON.stringify({ status }),
     })
     if (res.ok) {
-      toast({ title: 'Statut mis à jour', variant: 'success' })
-      load()
-      if (detail?.id === id) {
-        const updated = await res.clone().json()
-        setDetail(updated)
+      const data = await res.json()
+      if (status === 'ACCEPTED' && data.estateId) {
+        toast({ title: 'Annonce acceptée et ajoutée aux biens', variant: 'success' })
+      } else {
+        toast({ title: 'Statut mis à jour', variant: 'success' })
       }
+      load()
+      setDetail(data)
     } else {
       toast({ title: 'Erreur', variant: 'error' })
     }
@@ -228,6 +232,18 @@ export default function AdminPropertyRequestsPage() {
                   </button>
                 ))}
               </div>
+
+              {detail.estateId && detail.estate && (
+                <a
+                  href={`/estate/${detail.estate.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-sm text-brand-600 hover:text-brand-700 font-medium"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  Voir l&apos;annonce sur le site
+                </a>
+              )}
 
               <div className="flex justify-end pt-2">
                 <button

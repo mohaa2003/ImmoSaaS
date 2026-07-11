@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
   const [requests, total] = await Promise.all([
     prisma.propertyRequest.findMany({
       where,
-      include: { category: true },
+      include: { category: true, estate: { select: { slug: true } } },
       orderBy: { createdAt: 'desc' },
     }),
     prisma.propertyRequest.count({ where }),
