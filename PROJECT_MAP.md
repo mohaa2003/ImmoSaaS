@@ -187,6 +187,12 @@ immopro/
 | `'use client'` must be first statement (comments before it break the directive) | `hooks/use-toast.ts` | ✅ Fixed |
 | Duplicate `'use client'` removed | `components/ui/toaster.tsx` | ✅ Fixed |
 
+### Bug Fix — AdminLayout crash (SessionProvider missing) ✅
+| Task | File | Status |
+|------|------|--------|
+| `AdminSidebar` uses `useSession()` but no `SessionProvider` in tree | `components/layout/Providers.tsx` | ✅ Created |
+| Root layout wraps children with `<Providers>` | `app/layout.tsx` | ✅ Updated |
+
 ### M4 — Role-Based Access Control ✅
 | Task | File | Status |
 |------|------|--------|
