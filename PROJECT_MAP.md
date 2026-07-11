@@ -181,6 +181,12 @@ immopro/
 - Empty `@types/d3-*` dirs cleaned (caused false type errors)
 - Deployed to Vercel with Neon DB ✅
 
+### Bug Fix — Toast SSR ✅
+| Task | File | Status |
+|------|------|--------|
+| `'use client'` must be first statement (comments before it break the directive) | `hooks/use-toast.ts` | ✅ Fixed |
+| Duplicate `'use client'` removed | `components/ui/toaster.tsx` | ✅ Fixed |
+
 ### M4 — Role-Based Access Control ✅
 | Task | File | Status |
 |------|------|--------|
