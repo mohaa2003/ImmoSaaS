@@ -4,6 +4,7 @@ import { Playfair_Display, DM_Sans } from 'next/font/google'
 import './globals.css'
 import I18nProvider from '@/i18n/provider'
 import LocaleSync from '@/components/layout/LocaleSync'
+import Providers from '@/components/layout/Providers'
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -37,10 +38,12 @@ export default function RootLayout({
   return (
     <html lang="fr" dir="ltr" suppressHydrationWarning>
       <body className={`${playfair.variable} ${dmSans.variable} font-sans antialiased`}>
-        <I18nProvider>
-          <LocaleSync />
-          {children}
-        </I18nProvider>
+        <Providers>
+          <I18nProvider>
+            <LocaleSync />
+            {children}
+          </I18nProvider>
+        </Providers>
       </body>
     </html>
   )
