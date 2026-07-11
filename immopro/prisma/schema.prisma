@@ -119,6 +119,7 @@ model Category {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   estates     Estate[]
+  propertyRequests PropertyRequest[]
 
   @@map("categories")
 }
@@ -420,4 +421,41 @@ model Notification {
   createdAt DateTime @default(now())
 
   @@map("notifications")
+}
+
+// ─── PROPERTY REQUESTS (Public Submissions) ────────────────────────────────────
+
+enum PropertyRequestStatus {
+  PENDING
+  CONTACTED
+  ACCEPTED
+  REJECTED
+}
+
+model PropertyRequest {
+  id            String                @id @default(cuid())
+  title         String
+  categoryId    String?
+  transaction   TransactionType
+  price         Decimal?              @db.Decimal(12, 2)
+  city          String
+  district      String?
+  address       String?
+  surface       Decimal?              @db.Decimal(10, 2)
+  rooms         Int?
+  bedrooms      Int?
+  bathrooms     Int?
+  description   String?               @db.Text
+  ownerName     String
+  ownerPhone    String
+  ownerWhatsapp String?
+  ownerEmail    String?
+  status        PropertyRequestStatus @default(PENDING)
+  notes         String?               @db.Text
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  category      Category?             @relation(fields: [categoryId], references: [id])
+
+  @@map("property_requests")
 }

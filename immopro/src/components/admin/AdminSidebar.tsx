@@ -6,7 +6,7 @@ import { useSession } from 'next-auth/react'
 import {
   LayoutDashboard, Building2, Tag, Users, UserCircle,
   Phone, MessageSquare, TrendingUp, ShieldCheck, Settings,
-  Bell, DollarSign, ChevronRight, Menu, X
+  Bell, DollarSign, ChevronRight, Menu, X, FileText
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
@@ -24,6 +24,7 @@ export default function AdminSidebar() {
   const NAV_ITEMS = [
     { href: '/admin', label: t('dashboard'), icon: LayoutDashboard, exact: true },
     { href: '/admin/estates', label: t('estates'), icon: Building2 },
+    { href: '/admin/property-requests', label: t('propertyRequests'), icon: FileText, badge: true },
     { href: '/admin/categories', label: t('categories'), icon: Tag },
     { href: '/admin/owners', label: t('owners'), icon: UserCircle },
     { href: '/admin/clients', label: t('clients'), icon: Users },

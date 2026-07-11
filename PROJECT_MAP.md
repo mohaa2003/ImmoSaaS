@@ -66,6 +66,8 @@
 │  /api/testimonials ──► GET (active testimonials)             │
 │  /api/stats ──► GET aggregates                               │
 │  /api/upload ──► POST (Cloudinary)                           │
+│  /api/property-requests ──► GET (admin), POST (public)       │
+│  /api/property-requests/[id] ──► PATCH, DELETE (admin)       │
 │  /api/types/* ──► CRUD (equipment, functionality, nearby,    │
 │                       legal, property)                       │
 └─────────────────────────────────────────────────────────────┘
@@ -84,6 +86,7 @@
 │  /admin/stats ──► Analytics (weekly/monthly/yearly)          │
 │  /admin/admins ──► Admin user management                     │
 │  /admin/notifications ──► Notification center                │
+│  /admin/property-requests ──► Submitted listings management  │
 │  /admin/settings ──► Agency settings (API-backed)            │
 │  /admin/types ──► Dynamic attribute type management          │
 └─────────────────────────────────────────────────────────────┘
@@ -94,7 +97,7 @@
 ```
 immopro/
 ├── prisma/
-│   ├── schema.prisma          # 20 models, trilingual, dynamic attributes
+│   ├── schema.prisma          # 21 models, trilingual, dynamic attributes
 │   └── seed.ts                # Seed data (admin, categories, types, testimonials)
 │
 ├── src/
@@ -103,9 +106,10 @@ immopro/
 │   │   ├── layout.tsx         # Root layout (fonts, metadata, I18nProvider)
 │   │   ├── globals.css        # Tailwind + custom styles
 │   │   ├── auth/signin/       # Admin login
+│   │   ├── deposer/           # Public property submission (2-step form)
 │   │   ├── estate/[slug]/     # Estate detail (SSR)
-│   │   ├── admin/             # Admin panel (13 sections)
-│   │   └── api/               # 14 API route groups
+│   │   ├── admin/             # Admin panel (14 sections)
+│   │   └── api/               # 15 API route groups
 │   │
 │   ├── components/
 │   │   ├── layout/            # Navbar, Hero, About, Testimonials, Footer, LocaleSync
@@ -220,6 +224,23 @@ RBAC Rules:
 | Home page loading skeleton | `app/loading.tsx` | ✅ Created |
 | Admin page loading skeleton | `app/admin/loading.tsx` | ✅ Created |
 | Estate detail loading skeleton | `app/estate/[slug]/loading.tsx` | ✅ Created |
+
+### Property Request Feature (Public Submission) ✅
+| Task | File | Status |
+|------|------|--------|
+| PropertyRequest model + PropertyRequestStatus enum | `prisma/schema.prisma` | ✅ Created |
+| Category relation added to PropertyRequest | `prisma/schema.prisma` | ✅ Added |
+| POST (public) + GET (admin) API | `api/property-requests/route.ts` | ✅ Created |
+| PATCH (status/notes) + DELETE (admin) API | `api/property-requests/[id]/route.ts` | ✅ Created |
+| sendPropertyRequestNotification() email function | `lib/email.ts` | ✅ Created |
+| Public 2-step submission form at /deposer | `app/deposer/page.tsx` | ✅ Created |
+| Admin management page at /admin/property-requests | `admin/property-requests/page.tsx` | ✅ Created |
+| "Déposez votre annonce" link in Navbar | `Navbar.tsx` | ✅ Added |
+| Property requests nav item in AdminSidebar | `AdminSidebar.tsx` | ✅ Added |
+| i18n keys: nav.sellProperty | `locales/fr/`, `locales/en/`, `locales/ar/` | ✅ Added |
+| i18n keys: admin.propertyRequests | `locales/fr/`, `locales/en/`, `locales/ar/` | ✅ Added |
+| i18n keys: propertyRequest.* (38 keys) | `locales/fr/`, `locales/en/`, `locales/ar/` | ✅ Added |
+| Category names resolved by locale in deposer | `app/deposer/page.tsx` | ✅ Added |
 
 ## [ORPHANS & PENDING]
 

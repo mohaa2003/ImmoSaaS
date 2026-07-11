@@ -155,3 +155,35 @@ export async function sendOrderConfirmation({
     </div>`
   )
 }
+
+export async function sendPropertyRequestNotification({
+  ownerName, ownerPhone, title, city, transaction, price,
+}: {
+  ownerName: string; ownerPhone: string; title: string; city: string; transaction: string; price?: number
+}) {
+  const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_ADMIN
+  const siteUrl = process.env.NEXTAUTH_URL || ''
+  const txLabel = transaction === 'SALE' ? 'Vente' : 'Location'
+  const priceStr = price ? `${price.toLocaleString('fr-DZ')} DA` : 'Non renseigné'
+  await sendEmail(
+    adminEmail || '',
+    `Nouvelle annonce déposée - ${title}`,
+    `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
+      <div style="background:#2b6955;color:white;padding:20px;border-radius:8px 8px 0 0">
+        <h1 style="margin:0;font-size:20px">Nouvelle annonce déposée</h1>
+      </div>
+      <div style="background:#f9f9f9;padding:20px;border-radius:0 0 8px 8px">
+        <p><strong>Bien :</strong> ${title}</p>
+        <p><strong>Type :</strong> ${txLabel}</p>
+        <p><strong>Ville :</strong> ${city}</p>
+        <p><strong>Prix :</strong> ${priceStr}</p>
+        <p><strong>Propriétaire :</strong> ${ownerName}</p>
+        <p><strong>Téléphone :</strong> ${ownerPhone}</p>
+        <a href="${siteUrl}/admin/property-requests"
+           style="display:inline-block;background:#2b6955;color:white;padding:10px 20px;border-radius:6px;text-decoration:none;margin-top:10px">
+          Traiter la demande
+        </a>
+      </div>
+    </div>`
+  )
+}

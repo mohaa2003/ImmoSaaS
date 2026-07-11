@@ -64,6 +64,9 @@ export default function Navbar({ settings }: NavbarProps) {
             <a href="/#home" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
               {t('home')}
             </a>
+            <Link href="/deposer" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50 text-brand-600 font-medium">
+              {t('sellProperty')}
+            </Link>
             <a href="/#not-found" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
               {t('notFound')}
             </a>
@@ -117,6 +120,9 @@ export default function Navbar({ settings }: NavbarProps) {
             <a href="/#home" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
               {t('home')}
             </a>
+            <Link href="/deposer" className="block px-4 py-2.5 text-sm font-medium text-brand-600 hover:bg-brand-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+              {t('sellProperty')}
+            </Link>
             <a href="/#not-found" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
               {t('notFound')}
             </a>
