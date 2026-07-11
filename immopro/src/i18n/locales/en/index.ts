@@ -36,6 +36,10 @@ const en = {
     error: 'Error',
     sending: 'Sending...',
     backHome: 'Back to Home',
+    home: 'Home',
+    properties: 'Properties',
+    about: 'About',
+    contact: 'Contact',
   },
   nav: {
     home: 'Home',
@@ -144,6 +148,10 @@ const en = {
     successMessage: 'Your request was sent successfully! We will contact you soon.',
     newDemand: 'New request',
     success: 'Your request was sent successfully! We will contact you soon.',
+    description: 'Fill out the form below and we will get back to you.',
+    location: 'Location',
+    message: 'Message',
+    submit: 'Send my request',
   },
   orderCall: {
     title: 'Request a Call',

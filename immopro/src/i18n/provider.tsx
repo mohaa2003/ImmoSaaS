@@ -28,7 +28,7 @@ export default function I18nProvider({ children }: { children: React.ReactNode }
   }, [])
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages[locale as keyof typeof messages] || messages.fr}>
+    <NextIntlClientProvider locale={locale} timeZone="Africa/Algiers" messages={messages[locale as keyof typeof messages] || messages.fr}>
       {children}
     </NextIntlClientProvider>
   )

@@ -36,6 +36,10 @@ const fr = {
     error: 'Erreur',
     sending: 'Envoi...',
     backHome: "Retour à l'accueil",
+    home: 'Accueil',
+    properties: 'Propriétés',
+    about: 'À propos',
+    contact: 'Contact',
   },
   nav: {
     home: 'Accueil',
@@ -144,6 +148,10 @@ const fr = {
     successMessage: 'Votre demande a été envoyée avec succès ! Nous vous contacterons bientôt.',
     newDemand: 'Nouvelle demande',
     success: 'Votre demande a été envoyée avec succès ! Nous vous contacterons bientôt.',
+    description: 'Remplissez le formulaire ci-dessous et nous vous recontacterons.',
+    location: 'Localisation',
+    message: 'Message',
+    submit: 'Envoyer ma demande',
   },
   orderCall: {
     title: 'Demander un appel',

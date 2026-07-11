@@ -8,7 +8,7 @@
 | UI Library | React | 18.3.1 | Stable |
 | Styling | Tailwind CSS | 3.4.6 | Stable |
 | ORM | Prisma | 5.14.0 | Stable |
-| Database | PostgreSQL | — | Via Railway |
+| Database | PostgreSQL | — | Via Neon (free tier) |
 | Authentication | NextAuth.js (Auth.js v4) | 4.24.7 | Stable |
 | i18n | next-intl | 3.15.3 | ✅ Integrated (FR/AR/EN) |
 | State Management | Zustand + React Query | 4.5.4 / 5.45.0 | Installed |
@@ -20,7 +20,7 @@
 | UI Components | Radix UI (dialog, dropdown, select, tabs, toast, tooltip) | Various | Installed |
 | Icons | Lucide React | 0.400.0 | Installed |
 | Hosting (Frontend) | Vercel | — | — |
-| Hosting (DB) | Railway | — | — |
+| Hosting (DB) | Neon | — | Free tier |
 
 ## [SYSTEM_FLOW]
 
@@ -167,14 +167,19 @@ immopro/
 | DemandSection: `useTranslations` | `DemandSection.tsx` | ✅ Updated |
 | OrderCallForm: `useTranslations` | `OrderCallForm.tsx` | ✅ Updated |
 | AdminSidebar: `useTranslations` | `AdminSidebar.tsx` | ✅ Updated |
-| FR translations: all keys complete (166 keys) | `locales/fr/index.ts` | ✅ Complete |
-| EN translations: all keys complete (166 keys) | `locales/en/index.ts` | ✅ Complete |
-| AR translations: all keys complete (166 keys) | `locales/ar/index.ts` | ✅ Complete |
+| FR translations: all keys complete (166+ keys) | `locales/fr/index.ts` | ✅ Complete |
+| EN translations: all keys complete (166+ keys) | `locales/en/index.ts` | ✅ Complete |
+| AR translations: all keys complete (166+ keys) | `locales/ar/index.ts` | ✅ Complete |
+| I18n key fixes (common.home/properties/about/contact, demand.description/location/message/submit) | `locales/fr/`, `locales/en/`, `locales/ar/` | ✅ Fixed |
+| timeZone="Africa/Algiers" added to I18nProvider | `i18n/provider.tsx` | ✅ Fixed |
+| package-lock.json regenerated | `package-lock.json` | ✅ Regenerated |
 
 ### Build Verification ✅
-- `npm run build`: ✅ Compiled + type-checked successfully
-- DB errors during SSG are expected locally (Railway unreachable)
+- `npm run build`: ✅ Compiled + type-checked successfully (37/37 pages)
+- No i18n errors (all MISSING_MESSAGE and ENVIRONMENT_FALLBACK resolved)
+- DB errors during SSG are expected locally (Neon unreachable from local machine)
 - Empty `@types/d3-*` dirs cleaned (caused false type errors)
+- Deployed to Vercel with Neon DB ✅
 
 ## [ORPHANS & PENDING]
 
@@ -193,7 +198,7 @@ immopro/
 | 6 | ~~Type inconsistencies~~ | ~~`types/index.ts`~~ | ✅ Fixed |
 | 7 | No role-based access control | `middleware.ts`, `admin/layout.tsx` | Any user can access all admin |
 | 8 | ~~`email.ts` ignores `to` parameter~~ | ~~`lib/email.ts`~~ | ✅ Fixed |
-| 9 | Admin layout missing `I18nProvider` wrapper | `admin/layout.tsx` | Admin panel shows raw keys |
+| 9 | ~~Admin layout missing `I18nProvider` wrapper~~ | ~~`admin/layout.tsx`~~ | ✅ Fixed (AdminSidebar uses useTranslations) |
 
 ### Nice to Have
 | # | Issue | File | Impact |

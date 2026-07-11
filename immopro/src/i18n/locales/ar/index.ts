@@ -36,6 +36,10 @@ const ar = {
     error: 'خطأ',
     sending: 'جاري الإرسال...',
     backHome: 'العودة للرئيسية',
+    home: 'الرئيسية',
+    properties: 'العقارات',
+    about: 'حول',
+    contact: 'اتصل بنا',
   },
   nav: {
     home: 'الرئيسية',
@@ -144,6 +148,10 @@ const ar = {
     successMessage: 'تم إرسال طلبك بنجاح! سنتصل بك قريبًا.',
     newDemand: 'طلب جديد',
     success: 'تم إرسال طلبك بنجاح! سنتصل بك قريبًا.',
+    description: 'املأ النموذج أدناه وسنتواصل معك.',
+    location: 'الموقع',
+    message: 'الرسالة',
+    submit: 'إرسال طلبي',
   },
   orderCall: {
     title: 'طلب اتصال',
