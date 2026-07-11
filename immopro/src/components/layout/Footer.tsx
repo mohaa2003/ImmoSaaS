@@ -1,105 +1,108 @@
+'use client'
 // src/components/layout/Footer.tsx
 import Link from 'next/link'
-import { Phone, Mail, MapPin, Facebook, Instagram, Heart } from 'lucide-react'
+import { Phone, Mail, MapPin, Facebook, Instagram, ArrowUpRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 interface Props {
   settings?: Record<string, string>
 }
 
 export default function Footer({ settings }: Props) {
-  const agencyName = settings?.agency_name || 'ImmoPro'
+  const t = useTranslations('footer')
+  const tc = useTranslations('common')
 
   return (
-    <footer className="bg-neutral-950 text-white">
-      <div className="container-main py-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-          {/* Brand */}
-          <div className="lg:col-span-2">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 bg-brand-500 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">IP</span>
-              </div>
-              <span className="font-display font-bold text-xl">{agencyName}</span>
-            </div>
-            <p className="text-neutral-400 leading-relaxed mb-6 max-w-xs">
-              Votre agence immobilière de confiance en Algérie. Vente, location et conseil immobilier.
+    <footer className="bg-neutral-900 text-white pt-20 pb-8">
+      <div className="container-main">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
+          <div>
+            <h3 className="font-display text-xl font-bold mb-4">
+              {settings?.agency_name || 'ImmoPro'}
+            </h3>
+            <p className="text-neutral-400 text-sm leading-relaxed mb-6">
+              {t('description')}
             </p>
             <div className="flex gap-3">
-              {settings?.agency_facebook && (
-                <a href={settings.agency_facebook} target="_blank" rel="noopener noreferrer"
-                   className="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center hover:bg-white/20 transition-colors">
+              {settings?.facebook && (
+                <a href={settings.facebook} target="_blank" rel="noopener noreferrer"
+                   className="w-10 h-10 bg-neutral-800 rounded-lg flex items-center justify-center hover:bg-brand-600 transition-colors">
                   <Facebook className="w-4 h-4" />
                 </a>
               )}
-              {settings?.agency_instagram && (
-                <a href={settings.agency_instagram} target="_blank" rel="noopener noreferrer"
-                   className="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center hover:bg-white/20 transition-colors">
+              {settings?.instagram && (
+                <a href={settings.instagram} target="_blank" rel="noopener noreferrer"
+                   className="w-10 h-10 bg-neutral-800 rounded-lg flex items-center justify-center hover:bg-brand-600 transition-colors">
                   <Instagram className="w-4 h-4" />
                 </a>
               )}
             </div>
           </div>
 
-          {/* Navigation */}
           <div>
-            <h3 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider">Navigation</h3>
-            <ul className="space-y-2.5">
+            <h4 className="font-semibold mb-4">{t('links')}</h4>
+            <ul className="space-y-3">
               {[
-                { href: '#home', label: 'Accueil' },
-                { href: '#not-found', label: 'Pas trouvé ?' },
-                { href: '#about', label: 'À propos' },
-                { href: '#testimonials', label: 'Témoignages' },
+                { href: '/#home', label: tc('home') },
+                { href: '/#estates', label: tc('properties') },
+                { href: '/#about', label: tc('about') },
+                { href: '/#contact', label: tc('contact') },
               ].map((link) => (
                 <li key={link.href}>
-                  <a href={link.href} className="text-neutral-400 hover:text-white transition-colors text-sm">
+                  <Link href={link.href}
+                        className="text-neutral-400 hover:text-white text-sm transition-colors flex items-center gap-1">
                     {link.label}
-                  </a>
+                    <ArrowUpRight className="w-3 h-3" />
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Contact */}
           <div>
-            <h3 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider">Contact</h3>
+            <h4 className="font-semibold mb-4">{t('services')}</h4>
+            <ul className="space-y-3 text-neutral-400 text-sm">
+              <li>{t('buy')}</li>
+              <li>{t('rent')}</li>
+              <li>{t('sell')}</li>
+              <li>{t('appraisal')}</li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="font-semibold mb-4">{t('contactTitle')}</h4>
             <ul className="space-y-3">
-              {settings?.agency_phone && (
+              {settings?.phone && (
                 <li>
-                  <a href={`tel:${settings.agency_phone}`}
-                     className="flex items-center gap-2.5 text-neutral-400 hover:text-white transition-colors text-sm">
+                  <a href={`https://wa.me/${settings.whatsapp?.replace(/\s/g, '') || settings.phone.replace(/\s/g, '')}`}
+                     target="_blank" rel="noopener noreferrer"
+                     className="flex items-center gap-3 text-neutral-400 hover:text-white text-sm transition-colors">
                     <Phone className="w-4 h-4 flex-shrink-0" />
-                    {settings.agency_phone}
+                    {settings.phone}
                   </a>
                 </li>
               )}
-              {settings?.agency_email && (
+              {settings?.email && (
                 <li>
-                  <a href={`mailto:${settings.agency_email}`}
-                     className="flex items-center gap-2.5 text-neutral-400 hover:text-white transition-colors text-sm">
+                  <a href={`mailto:${settings.email}`}
+                     className="flex items-center gap-3 text-neutral-400 hover:text-white text-sm transition-colors">
                     <Mail className="w-4 h-4 flex-shrink-0" />
-                    {settings.agency_email}
+                    {settings.email}
                   </a>
                 </li>
               )}
-              {settings?.agency_address && (
-                <li className="flex items-start gap-2.5 text-neutral-400 text-sm">
-                  <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                  {settings.agency_address}
+              {settings?.address && (
+                <li className="flex items-center gap-3 text-neutral-400 text-sm">
+                  <MapPin className="w-4 h-4 flex-shrink-0" />
+                  {settings.address}
                 </li>
               )}
             </ul>
           </div>
         </div>
-      </div>
 
-      <div className="border-t border-white/10">
-        <div className="container-main py-5 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-neutral-500 text-sm">
-            © {new Date().getFullYear()} {agencyName}. Tous droits réservés.
-          </p>
-          <p className="text-neutral-600 text-xs flex items-center gap-1">
-            Fait avec <Heart className="w-3 h-3 text-red-400 fill-red-400" /> en Algérie
-          </p>
+        <div className="border-t border-neutral-800 pt-8 text-center text-neutral-500 text-sm">
+          <p>{t('copyright', { year: new Date().getFullYear() })}</p>
         </div>
       </div>
     </footer>

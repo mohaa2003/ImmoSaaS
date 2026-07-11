@@ -1,0 +1,207 @@
+# PROJECT_MAP.md — ImmoPro
+
+## [TECH_STACK]
+
+| Layer | Technology | Version | Status |
+|-------|-----------|---------|--------|
+| Frontend Framework | Next.js (App Router) | 14.2.5 | Stable |
+| UI Library | React | 18.3.1 | Stable |
+| Styling | Tailwind CSS | 3.4.6 | Stable |
+| ORM | Prisma | 5.14.0 | Stable |
+| Database | PostgreSQL | — | Via Railway |
+| Authentication | NextAuth.js (Auth.js v4) | 4.24.7 | Stable |
+| i18n | next-intl | 3.15.3 | ✅ Integrated (FR/AR/EN) |
+| State Management | Zustand + React Query | 4.5.4 / 5.45.0 | Installed |
+| Forms | react-hook-form + Zod | 7.52.1 / 3.23.8 | Installed |
+| Charts | Recharts | 2.12.7 | Installed |
+| Animation | Framer Motion | 11.3.2 | Installed |
+| Email | Nodemailer + Resend | 6.9.14 | Installed |
+| Image Upload | Cloudinary | — | Via .env |
+| UI Components | Radix UI (dialog, dropdown, select, tabs, toast, tooltip) | Various | Installed |
+| Icons | Lucide React | 0.400.0 | Installed |
+| Hosting (Frontend) | Vercel | — | — |
+| Hosting (DB) | Railway | — | — |
+
+## [SYSTEM_FLOW]
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                     CLIENT (Public)                          │
+│                                                              │
+│  / (Home) ──► Navbar ──► Hero ──► EstatesSection ──► Footer  │
+│                 │              │          │                   │
+│                 │              │     ┌────┴────┐              │
+│                 │              │     │ Filters  │              │
+│                 │              │     │ Category │              │
+│                 │              │     │ Type     │              │
+│                 │              │     │ Price    │              │
+│                 │              │     │ Location │              │
+│                 │              │     └────┬────┘              │
+│                 │              │          │                   │
+│                 │              │     Estate Cards ──► /estate/[slug] │
+│                 │              │          │                   │
+│                 │         DemandSection (Didn't find?)       │
+│                 │              │                              │
+│           AboutSection    TestimonialsSection                │
+│                                                              │
+│  /estate/[slug] ──► Detail + Gallery + OrderCallForm         │
+│                      + Similar Estates                       │
+└─────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────┐
+│                     API LAYER (Next.js Routes)               │
+│                                                              │
+│  /api/auth/[...nextauth] ──► NextAuth (JWT/Credentials)      │
+│  /api/estates ──► GET (list+filter), POST (create)          │
+│  /api/estates/[id] ──► GET, PUT, DELETE                      │
+│  /api/categories ──► CRUD                                    │
+│  /api/owners ──► CRUD                                        │
+│  /api/clients ──► CRUD                                       │
+│  /api/orders ──► CRUD                                        │
+│  /api/demands ──► CRUD                                       │
+│  /api/sales ──► CRUD                                         │
+│  /api/admins ──► CRUD                                        │
+│  /api/notifications ──► CRUD + markRead                      │
+│  /api/settings ──► GET/PUT (SiteSettings upsert)             │
+│  /api/testimonials ──► GET (active testimonials)             │
+│  /api/stats ──► GET aggregates                               │
+│  /api/upload ──► POST (Cloudinary)                           │
+│  /api/types/* ──► CRUD (equipment, functionality, nearby,    │
+│                       legal, property)                       │
+└─────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────┐
+│                     ADMIN PANEL                              │
+│                                                              │
+│  /admin ──► Dashboard (stats, charts, recent activity)       │
+│  /admin/estates ──► Estate management (list, create, edit)   │
+│  /admin/categories ──► Category CRUD                         │
+│  /admin/owners ──► Owner CRUD                                │
+│  /admin/clients ──► Client CRUD                              │
+│  /admin/orders ──► Call order management                     │
+│  /admin/demands ──► Demand management                        │
+│  /admin/sales ──► Sales recording + commission               │
+│  /admin/stats ──► Analytics (weekly/monthly/yearly)          │
+│  /admin/admins ──► Admin user management                     │
+│  /admin/notifications ──► Notification center                │
+│  /admin/settings ──► Agency settings (API-backed)            │
+│  /admin/types ──► Dynamic attribute type management          │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## [ARCHITECTURE]
+
+```
+immopro/
+├── prisma/
+│   ├── schema.prisma          # 20 models, trilingual, dynamic attributes
+│   └── seed.ts                # Seed data (admin, categories, types, testimonials)
+│
+├── src/
+│   ├── app/                   # Next.js App Router pages
+│   │   ├── page.tsx           # Homepage (SSR)
+│   │   ├── layout.tsx         # Root layout (fonts, metadata, I18nProvider)
+│   │   ├── globals.css        # Tailwind + custom styles
+│   │   ├── auth/signin/       # Admin login
+│   │   ├── estate/[slug]/     # Estate detail (SSR)
+│   │   ├── admin/             # Admin panel (13 sections)
+│   │   └── api/               # 14 API route groups
+│   │
+│   ├── components/
+│   │   ├── layout/            # Navbar, Hero, About, Testimonials, Footer, LocaleSync
+│   │   ├── estate/            # EstateCard, EstatesSection
+│   │   ├── forms/             # DemandSection, OrderCallForm
+│   │   └── admin/             # AdminSidebar, TopBar, Forms, Charts
+│   │
+│   ├── lib/
+│   │   ├── auth.ts            # NextAuth config (JWT + Credentials)
+│   │   ├── prisma.ts          # Prisma singleton
+│   │   ├── email.ts           # Nodemailer + Resend (fixed: uses 'to' param)
+│   │   └── utils.ts           # cn(), formatPrice(), slugify(), etc.
+│   │
+│   ├── i18n/
+│   │   ├── provider.tsx       # Client-side I18nProvider (cookie-based locale)
+│   │   ├── request.ts         # next-intl server config
+│   │   └── locales/           # fr/, en/, ar/ — all keys complete
+│   │
+│   ├── types/index.ts         # TypeScript interfaces (aligned with Prisma)
+│   └── middleware.ts          # Auth protection for /admin/*
+│
+└── PROJECT_MAP.md             # This file
+```
+
+## [COMPLETED_TASKS]
+
+### M1 — Critical Bug Fixes ✅
+| Task | File | Status |
+|------|------|--------|
+| AdminSidebar icon bug (`'Tag'` → `Tag`, `'Bell'` → `Bell`) | `AdminSidebar.tsx` | ✅ Done |
+| Type inconsistencies (`transactionType`→`transaction`, `isFeatured`→`featured`, `firstName/lastName`→`name`) | `types/index.ts` | ✅ Done |
+| `estate.isFeatured` → `estate.featured` | `EstateCard.tsx` | ✅ Done |
+| `estate.transactionType` → `estate.transaction` | `EstateCard.tsx` | ✅ Done |
+| `estate.equipment` → `estate.equipments`, `estate.nearby` → `estate.nearbyPlaces` | `EstateForm.tsx` | ✅ Done |
+| Edit estate page verified existing | `admin/estates/[id]/edit/page.tsx` | ✅ Verified |
+
+### M2 — API & Functional ✅
+| Task | File | Status |
+|------|------|--------|
+| Settings API (GET/PUT with upsert) | `api/settings/route.ts` | ✅ Created |
+| Settings page rewritten (API load/save) | `admin/settings/page.tsx` | ✅ Rewritten |
+| `email.ts` fixed: uses `to` parameter | `lib/email.ts` | ✅ Fixed |
+| Added `sendNewSaleNotification()` + `sendOrderConfirmation()` | `lib/email.ts` | ✅ Added |
+| Testimonials API endpoint | `api/testimonials/route.ts` | ✅ Created |
+
+### M3 — i18n Integration ✅
+| Task | File | Status |
+|------|------|--------|
+| I18nProvider (cookie-based locale) | `i18n/provider.tsx` | ✅ Created |
+| LocaleSync (html lang/dir attributes) | `components/layout/LocaleSync.tsx` | ✅ Created |
+| Root layout wraps with I18nProvider | `app/layout.tsx` | ✅ Updated |
+| Navbar: `useTranslations`, locale dispatch | `Navbar.tsx` | ✅ Updated |
+| HeroSection: `useTranslations` | `HeroSection.tsx` | ✅ Updated |
+| AboutSection: `useTranslations` | `AboutSection.tsx` | ✅ Updated |
+| TestimonialsSection: API fetch + locale text | `TestimonialsSection.tsx` | ✅ Updated |
+| Footer: `useTranslations` | `Footer.tsx` | ✅ Updated |
+| EstatesSection: `useTranslations` (filters, sort, tabs) | `EstatesSection.tsx` | ✅ Updated |
+| EstateCard: `useTranslations` (status, labels, dates) | `EstateCard.tsx` | ✅ Updated |
+| DemandSection: `useTranslations` | `DemandSection.tsx` | ✅ Updated |
+| OrderCallForm: `useTranslations` | `OrderCallForm.tsx` | ✅ Updated |
+| AdminSidebar: `useTranslations` | `AdminSidebar.tsx` | ✅ Updated |
+| FR translations: all keys complete (166 keys) | `locales/fr/index.ts` | ✅ Complete |
+| EN translations: all keys complete (166 keys) | `locales/en/index.ts` | ✅ Complete |
+| AR translations: all keys complete (166 keys) | `locales/ar/index.ts` | ✅ Complete |
+
+### Build Verification ✅
+- `npm run build`: ✅ Compiled + type-checked successfully
+- DB errors during SSG are expected locally (Railway unreachable)
+- Empty `@types/d3-*` dirs cleaned (caused false type errors)
+
+## [ORPHANS & PENDING]
+
+### Critical (Must Fix Before Delivery)
+| # | Issue | File | Impact |
+|---|-------|------|--------|
+| 1 | ~~AdminSidebar icon bug~~ | ~~`AdminSidebar.tsx`~~ | ~~Runtime crash~~ ✅ Fixed |
+| 2 | ~~Settings page non-functional~~ | ~~`admin/settings/page.tsx`~~ | ~~Cannot configure~~ ✅ Fixed |
+| 3 | ~~Missing edit estate page~~ | ~~`admin/estates/[id]/edit/`~~ | ~~404~~ ✅ Verified exists |
+
+### Important (Should Fix)
+| # | Issue | File | Impact |
+|---|-------|------|--------|
+| 4 | ~~i18n not integrated~~ | ~~Various~~ | ~~All French~~ ✅ Fixed |
+| 5 | ~~`<html lang="fr">` hardcoded~~ | ~~`layout.tsx`~~ | ✅ Fixed (LocaleSync) |
+| 6 | ~~Type inconsistencies~~ | ~~`types/index.ts`~~ | ✅ Fixed |
+| 7 | No role-based access control | `middleware.ts`, `admin/layout.tsx` | Any user can access all admin |
+| 8 | ~~`email.ts` ignores `to` parameter~~ | ~~`lib/email.ts`~~ | ✅ Fixed |
+| 9 | Admin layout missing `I18nProvider` wrapper | `admin/layout.tsx` | Admin panel shows raw keys |
+
+### Nice to Have
+| # | Issue | File | Impact |
+|---|-------|------|--------|
+| 10 | No sample estates in seed | `prisma/seed.ts` | Site appears empty on first load |
+| 11 | No pagination on admin lists | Various admin pages | Performance with many records |
+| 12 | No toast notifications on CRUD success | Various admin pages | No user feedback |
+| 13 | ~~Hardcoded French strings~~ | ~~Various~~ | ✅ Fixed via i18n |
+| 14 | No error boundaries | Various pages | Poor error UX |
+| 15 | Admin edit page for admins missing | `admin/admins/` | Cannot edit existing admins |
+| 16 | No `loading.tsx` files | `app/` routes | No streaming/suspense UX |

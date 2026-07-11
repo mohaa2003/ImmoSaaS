@@ -3,18 +3,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { Menu, X, Globe } from 'lucide-react'
+import { useTranslations, useLocale } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 interface NavbarProps {
   settings?: Record<string, string>
 }
-
-const NAV_LINKS = [
-  { href: '/#home', labelFr: 'Accueil', labelAr: 'الرئيسية', labelEn: 'Home' },
-  { href: '/#not-found', labelFr: 'Pas trouvé ?', labelAr: 'لم أجد ما أبحث عنه', labelEn: "Didn't find?" },
-  { href: '/#about', labelFr: 'Qui sommes-nous', labelAr: 'من نحن', labelEn: 'About Us' },
-  { href: '/#testimonials', labelFr: 'Témoignages', labelAr: 'آراء العملاء', labelEn: 'Testimonials' },
-]
 
 const LANGUAGES = [
   { code: 'fr', label: 'Français' },
@@ -23,15 +17,12 @@ const LANGUAGES = [
 ]
 
 export default function Navbar({ settings }: NavbarProps) {
+  const t = useTranslations('nav')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const [isOpen, setIsOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [locale, setLocale] = useState('fr')
   const [langOpen, setLangOpen] = useState(false)
-
-  useEffect(() => {
-    const saved = document.cookie.match(/locale=([^;]+)/)?.[1] || 'fr'
-    setLocale(saved)
-  }, [])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)
@@ -41,16 +32,10 @@ export default function Navbar({ settings }: NavbarProps) {
 
   const changeLocale = useCallback((code: string) => {
     document.cookie = `locale=${code}; path=/; max-age=${60 * 60 * 24 * 365}`
-    setLocale(code)
     setLangOpen(false)
+    window.dispatchEvent(new Event('locale-changed'))
     window.location.reload()
   }, [])
-
-  const getLabel = (link: typeof NAV_LINKS[0]) => {
-    if (locale === 'ar') return link.labelAr
-    if (locale === 'en') return link.labelEn
-    return link.labelFr
-  }
 
   const agencyName = settings?.agency_name || 'ImmoPro'
 
@@ -66,7 +51,6 @@ export default function Navbar({ settings }: NavbarProps) {
     >
       <div className="container-main">
         <div className="flex items-center justify-between h-16">
-          {/* Logo */}
           <Link href="/" className="flex items-center gap-2">
             <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center">
               <span className="text-white font-bold text-sm">IP</span>
@@ -76,22 +60,22 @@ export default function Navbar({ settings }: NavbarProps) {
             </span>
           </Link>
 
-          {/* Desktop Nav */}
           <nav className="hidden md:flex items-center gap-1">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50"
-              >
-                {getLabel(link)}
-              </a>
-            ))}
+            <a href="/#home" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
+              {t('home')}
+            </a>
+            <a href="/#not-found" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
+              {t('notFound')}
+            </a>
+            <a href="/#about" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
+              {t('about')}
+            </a>
+            <a href="/#testimonials" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
+              {t('testimonials')}
+            </a>
           </nav>
 
-          {/* Right actions */}
           <div className="flex items-center gap-2">
-            {/* Language switcher */}
             <div className="relative">
               <button
                 onClick={() => setLangOpen(!langOpen)}
@@ -118,7 +102,6 @@ export default function Navbar({ settings }: NavbarProps) {
               )}
             </div>
 
-            {/* Mobile menu toggle */}
             <button
               className="md:hidden btn-ghost p-2"
               onClick={() => setIsOpen(!isOpen)}
@@ -129,19 +112,20 @@ export default function Navbar({ settings }: NavbarProps) {
           </div>
         </div>
 
-        {/* Mobile Nav */}
         {isOpen && (
           <div className="md:hidden border-t border-neutral-100 py-3 space-y-1">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors"
-                onClick={() => setIsOpen(false)}
-              >
-                {getLabel(link)}
-              </a>
-            ))}
+            <a href="/#home" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+              {t('home')}
+            </a>
+            <a href="/#not-found" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+              {t('notFound')}
+            </a>
+            <a href="/#about" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+              {t('about')}
+            </a>
+            <a href="/#testimonials" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+              {t('testimonials')}
+            </a>
           </div>
         )}
       </div>

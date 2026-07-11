@@ -9,26 +9,28 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
-
-const NAV_ITEMS = [
-  { href: '/admin', label: 'Tableau de bord', icon: LayoutDashboard, exact: true },
-  { href: '/admin/estates', label: 'Biens immobiliers', icon: Building2 },
-  { href: '/admin/categories', label: 'Catégories', icon: Tag },
-  { href: '/admin/owners', label: 'Propriétaires', icon: UserCircle },
-  { href: '/admin/clients', label: 'Clients', icon: Users },
-  { href: '/admin/orders', label: 'Demandes d\'appel', icon: Phone, badge: true },
-  { href: '/admin/demands', label: 'Demandes libres', icon: MessageSquare, badge: true },
-  { href: '/admin/sales', label: 'Ventes & Locations', icon: DollarSign },
-  { href: '/admin/stats', label: 'Statistiques', icon: TrendingUp },
-  { href: '/admin/admins', label: 'Administrateurs', icon: ShieldCheck },
-  { href: '/admin/types', label: 'Types & Attributs', icon: 'Tag' },
-    { href: '/admin/notifications', label: 'Notifications', icon: 'Bell' },
-    { href: '/admin/settings', label: 'Paramètres', icon: Settings },
-]
+import { useTranslations } from 'next-intl'
 
 export default function AdminSidebar() {
+  const t = useTranslations('admin')
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+
+  const NAV_ITEMS = [
+    { href: '/admin', label: t('dashboard'), icon: LayoutDashboard, exact: true },
+    { href: '/admin/estates', label: t('estates'), icon: Building2 },
+    { href: '/admin/categories', label: t('categories'), icon: Tag },
+    { href: '/admin/owners', label: t('owners'), icon: UserCircle },
+    { href: '/admin/clients', label: t('clients'), icon: Users },
+    { href: '/admin/orders', label: t('orders'), icon: Phone, badge: true },
+    { href: '/admin/demands', label: t('demands'), icon: MessageSquare, badge: true },
+    { href: '/admin/sales', label: t('sales'), icon: DollarSign },
+    { href: '/admin/stats', label: t('stats'), icon: TrendingUp },
+    { href: '/admin/admins', label: t('admins'), icon: ShieldCheck },
+    { href: '/admin/types', label: t('types'), icon: Tag },
+    { href: '/admin/notifications', label: t('notifications'), icon: Bell },
+    { href: '/admin/settings', label: t('settings'), icon: Settings },
+  ]
 
   const isActive = (item: typeof NAV_ITEMS[0]) => {
     if (item.exact) return pathname === item.href
@@ -37,7 +39,6 @@ export default function AdminSidebar() {
 
   return (
     <>
-      {/* Mobile toggle */}
       <button
         className="fixed top-4 left-4 z-50 lg:hidden bg-white border border-neutral-200 rounded-lg p-2 shadow-sm"
         onClick={() => setOpen(!open)}
@@ -45,7 +46,6 @@ export default function AdminSidebar() {
         {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
       </button>
 
-      {/* Overlay */}
       {open && (
         <div
           className="fixed inset-0 bg-black/20 z-40 lg:hidden"
@@ -53,13 +53,11 @@ export default function AdminSidebar() {
         />
       )}
 
-      {/* Sidebar */}
       <aside className={cn(
         'fixed top-0 left-0 h-full w-64 bg-white border-r border-neutral-100 z-40 flex flex-col',
         'transition-transform duration-300',
         open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       )}>
-        {/* Logo */}
         <div className="p-5 border-b border-neutral-100">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center">
@@ -72,7 +70,6 @@ export default function AdminSidebar() {
           </Link>
         </div>
 
-        {/* Nav */}
         <nav className="flex-1 p-3 overflow-y-auto space-y-0.5">
           {NAV_ITEMS.map((item) => (
             <Link
@@ -91,10 +88,9 @@ export default function AdminSidebar() {
           ))}
         </nav>
 
-        {/* Footer */}
         <div className="p-3 border-t border-neutral-100">
           <Link href="/" className="sidebar-link text-xs text-neutral-400">
-            ← Voir le site public
+            ← {t('viewSite')}
           </Link>
         </div>
       </aside>

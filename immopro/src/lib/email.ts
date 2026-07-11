@@ -42,14 +42,13 @@ async function sendViaNodemailer(to: string, subject: string, html: string) {
 }
 
 async function sendEmail(to: string, subject: string, html: string) {
-  const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_ADMIN
-  if (!adminEmail) return
+  if (!to) return
 
   try {
     if (process.env.RESEND_API_KEY) {
-      await sendViaResend(adminEmail, subject, html)
+      await sendViaResend(to, subject, html)
     } else {
-      await sendViaNodemailer(adminEmail, subject, html)
+      await sendViaNodemailer(to, subject, html)
     }
   } catch (error) {
     console.error('[email] Failed to send:', error)
@@ -87,13 +86,14 @@ export async function sendNewDemandNotification({
 }: {
   name: string; whatsapp: string; description: string
 }) {
+  const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_ADMIN
   const siteUrl = process.env.NEXTAUTH_URL || ''
   await sendEmail(
-    process.env.ADMIN_EMAIL || process.env.EMAIL_ADMIN || '',
-    `🔔 Nouvelle demande de ${name}`,
+    adminEmail || '',
+    `Nouvelle demande de ${name}`,
     `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
       <div style="background:#2b6955;color:white;padding:20px;border-radius:8px 8px 0 0">
-        <h1 style="margin:0;font-size:20px">Nouvelle demande spéciale</h1>
+        <h1 style="margin:0;font-size:20px">Nouvelle demande speciale</h1>
       </div>
       <div style="background:#f9f9f9;padding:20px;border-radius:0 0 8px 8px">
         <p><strong>Nom :</strong> ${name}</p>
@@ -103,6 +103,54 @@ export async function sendNewDemandNotification({
            style="display:inline-block;background:#2b6955;color:white;padding:10px 20px;border-radius:6px;text-decoration:none;margin-top:10px">
           Voir dans l'admin
         </a>
+      </div>
+    </div>`
+  )
+}
+
+export async function sendNewSaleNotification({
+  estateTitle, salePrice, clientName,
+}: {
+  estateTitle: string; salePrice: number; clientName: string
+}) {
+  const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_ADMIN
+  const siteUrl = process.env.NEXTAUTH_URL || ''
+  await sendEmail(
+    adminEmail || '',
+    `Nouvelle vente enregistree - ${estateTitle}`,
+    `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
+      <div style="background:#2b6955;color:white;padding:20px;border-radius:8px 8px 0 0">
+        <h1 style="margin:0;font-size:20px">Nouvelle vente</h1>
+      </div>
+      <div style="background:#f9f9f9;padding:20px;border-radius:0 0 8px 8px">
+        <p><strong>Bien :</strong> ${estateTitle}</p>
+        <p><strong>Client :</strong> ${clientName}</p>
+        <p><strong>Prix de vente :</strong> ${salePrice.toLocaleString('fr-DZ')} DA</p>
+        <a href="${siteUrl}/admin/sales"
+           style="display:inline-block;background:#2b6955;color:white;padding:10px 20px;border-radius:6px;text-decoration:none;margin-top:10px">
+          Voir dans l'admin
+        </a>
+      </div>
+    </div>`
+  )
+}
+
+export async function sendOrderConfirmation({
+  name, whatsapp, estateTitle,
+}: {
+  name: string; whatsapp: string; estateTitle: string
+}) {
+  const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_ADMIN
+  await sendEmail(
+    adminEmail || '',
+    `Confirmation d'appel - ${estateTitle}`,
+    `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
+      <div style="background:#2b6955;color:white;padding:20px;border-radius:8px 8px 0 0">
+        <h1 style="margin:0;font-size:20px">Demande traitee</h1>
+      </div>
+      <div style="background:#f9f9f9;padding:20px;border-radius:0 0 8px 8px">
+        <p>La demande de <strong>${name}</strong> pour le bien <strong>${estateTitle}</strong> a ete traitee.</p>
+        <p><strong>WhatsApp :</strong> ${whatsapp}</p>
       </div>
     </div>`
   )

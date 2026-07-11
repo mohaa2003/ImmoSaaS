@@ -2,6 +2,8 @@
 import type { Metadata } from 'next'
 import { Playfair_Display, DM_Sans } from 'next/font/google'
 import './globals.css'
+import I18nProvider from '@/i18n/provider'
+import LocaleSync from '@/components/layout/LocaleSync'
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -33,9 +35,12 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="fr" suppressHydrationWarning>
+    <html lang="fr" dir="ltr" suppressHydrationWarning>
       <body className={`${playfair.variable} ${dmSans.variable} font-sans antialiased`}>
-        {children}
+        <I18nProvider>
+          <LocaleSync />
+          {children}
+        </I18nProvider>
       </body>
     </html>
   )

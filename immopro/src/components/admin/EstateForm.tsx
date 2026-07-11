@@ -61,13 +61,13 @@ export default function EstateForm({
     ((estate as Record<string, unknown>)?.properties as Array<{ propertyTypeId: string }>)?.map((p) => p.propertyTypeId) || []
   );
   const [selectedEquipment, setSelectedEquipment] = useState<string[]>(
-    ((estate as Record<string, unknown>)?.equipment as Array<{ equipmentTypeId: string }>)?.map((e) => e.equipmentTypeId) || []
+    ((estate as Record<string, unknown>)?.equipments as Array<{ equipmentTypeId: string }>)?.map((e) => e.equipmentTypeId) || []
   );
   const [selectedFunctionalities, setSelectedFunctionalities] = useState<string[]>(
     ((estate as Record<string, unknown>)?.functionalities as Array<{ functionalityTypeId: string }>)?.map((f) => f.functionalityTypeId) || []
   );
   const [selectedNearby, setSelectedNearby] = useState<string[]>(
-    ((estate as Record<string, unknown>)?.nearby as Array<{ nearbyTypeId: string }>)?.map((n) => n.nearbyTypeId) || []
+    ((estate as Record<string, unknown>)?.nearbyPlaces as Array<{ nearbyTypeId: string }>)?.map((n) => n.nearbyTypeId) || []
   );
   const [selectedLegalPapers, setSelectedLegalPapers] = useState<string[]>(
     ((estate as Record<string, unknown>)?.legalPapers as Array<{ legalPaperTypeId: string }>)?.map((l) => l.legalPaperTypeId) || []

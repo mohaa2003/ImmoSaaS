@@ -1,138 +1,140 @@
 'use client'
 // src/components/forms/DemandSection.tsx
 import { useState } from 'react'
-import { MessageSquare, User, Phone, FileText, CheckCircle } from 'lucide-react'
+import { Send, CheckCircle, Loader2, Home, MapPin, Phone, MessageSquare } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 export default function DemandSection() {
-  const [form, setForm] = useState({ name: '', whatsapp: '', description: '' })
+  const t = useTranslations('demand')
+  const tc = useTranslations('common')
+  const [form, setForm] = useState({ name: '', phone: '', type: 'achat', budget: '', location: '', description: '' })
   const [loading, setLoading] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!form.name || !form.whatsapp || !form.description) {
-      setError('Veuillez remplir tous les champs.')
-      return
-    }
     setLoading(true)
     setError('')
+
     try {
       const res = await fetch('/api/demands', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       })
-      if (!res.ok) throw new Error()
-      setSubmitted(true)
+
+      if (res.ok) {
+        setSuccess(true)
+        setForm({ name: '', phone: '', type: 'achat', budget: '', location: '', description: '' })
+      } else {
+        setError(t('error'))
+      }
     } catch {
-      setError('Erreur lors de l\'envoi. Réessayez.')
+      setError(t('error'))
     } finally {
       setLoading(false)
     }
   }
 
-  return (
-    <div className="bg-gradient-to-br from-brand-950 to-brand-800 py-20">
-      <div className="container-main">
-        <div className="max-w-2xl mx-auto text-center mb-10">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-white/10 rounded-2xl mb-4">
-            <MessageSquare className="w-7 h-7 text-white" />
-          </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mb-3">
-            Vous n&apos;avez pas trouvé ce que vous cherchez ?
-          </h2>
-          <p className="text-white/70 text-lg">
-            Décrivez le bien que vous souhaitez. Nous vous contacterons dès qu&apos;un bien correspondant sera disponible.
-          </p>
+  if (success) {
+    return (
+      <div className="py-20 bg-gradient-to-br from-brand-50 to-gold-50">
+        <div className="container-main max-w-2xl text-center">
+          <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-6" />
+          <h2 className="section-title mb-4">{t('successTitle')}</h2>
+          <p className="text-neutral-600 mb-8">{t('successMessage')}</p>
+          <button onClick={() => setSuccess(false)} className="btn-primary">
+            {t('newDemand')}
+          </button>
         </div>
+      </div>
+    )
+  }
 
-        <div className="max-w-xl mx-auto">
-          {submitted ? (
-            <div className="bg-white rounded-2xl p-8 text-center">
-              <div className="w-16 h-16 bg-brand-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-8 h-8 text-brand-500" />
-              </div>
-              <h3 className="font-semibold text-neutral-900 text-xl mb-2">
-                Demande envoyée avec succès !
-              </h3>
-              <p className="text-neutral-500">
-                Nous avons bien reçu votre demande. Notre équipe vous contactera sur WhatsApp dès qu&apos;un bien correspondant sera disponible.
-              </p>
-            </div>
-          ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl space-y-4"
-            >
+  return (
+    <div className="py-20 bg-gradient-to-br from-brand-50 to-gold-50">
+      <div className="container-main">
+        <div className="max-w-2xl mx-auto">
+          <div className="text-center mb-10">
+            <span className="text-brand-600 text-sm font-semibold uppercase tracking-widest mb-3 block">
+              {t('title')}
+            </span>
+            <h2 className="section-title">{t('subtitle')}</h2>
+            <p className="section-subtitle">{t('description')}</p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="card p-8 space-y-5">
+            {error && (
+              <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">{error}</div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="text-sm font-medium text-neutral-700 mb-1.5 block">
-                  Votre nom complet *
-                </label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1.5">{tc('name')} *</label>
                 <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                  <input
-                    type="text"
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Votre nom"
-                    className="input-field pl-9"
-                    required
-                  />
+                  <input type="text" required value={form.name}
+                         onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                         className="input-field pl-10" placeholder={t('namePlaceholder')} />
                 </div>
               </div>
-
               <div>
-                <label className="text-sm font-medium text-neutral-700 mb-1.5 block">
-                  Numéro WhatsApp *
-                </label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1.5">{tc('phone')} *</label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                  <input
-                    type="tel"
-                    value={form.whatsapp}
-                    onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
-                    placeholder="+213 5XX XXX XXX"
-                    className="input-field pl-9"
-                    required
-                  />
+                  <input type="tel" required value={form.phone}
+                         onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
+                         className="input-field pl-10" placeholder="0XXX XX XX XX" />
                 </div>
               </div>
+            </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="text-sm font-medium text-neutral-700 mb-1.5 block">
-                  Décrivez ce que vous recherchez *
-                </label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1.5">{t('type')} *</label>
                 <div className="relative">
-                  <FileText className="absolute left-3 top-3 w-4 h-4 text-neutral-400" />
-                  <textarea
-                    value={form.description}
-                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    placeholder="Ex: Appartement 3 pièces à Hydra, budget max 80 000 DA/mois, proche école..."
-                    rows={4}
-                    className="input-field pl-9 resize-none"
-                    required
-                  />
+                  <Home className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <select value={form.type}
+                          onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
+                          className="input-field pl-10 appearance-none">
+                    <option value="achat">{t('buyProperty')}</option>
+                    <option value="location">{t('rentProperty')}</option>
+                  </select>
                 </div>
               </div>
+              <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-1.5">{t('budget')}</label>
+                <input type="text" value={form.budget}
+                       onChange={e => setForm(f => ({ ...f, budget: e.target.value }))}
+                       className="input-field" placeholder={t('budgetPlaceholder')} />
+              </div>
+            </div>
 
-              {error && <p className="text-red-500 text-sm">{error}</p>}
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1.5">{t('location')}</label>
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                <input type="text" value={form.location}
+                       onChange={e => setForm(f => ({ ...f, location: e.target.value }))}
+                       className="input-field pl-10" placeholder={t('locationPlaceholder')} />
+              </div>
+            </div>
 
-              <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 text-base">
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Envoi en cours...
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    <MessageSquare className="w-5 h-5" />
-                    Envoyer ma demande
-                  </span>
-                )}
-              </button>
-            </form>
-          )}
+            <div>
+              <label className="block text-sm font-medium text-neutral-700 mb-1.5">{t('message')}</label>
+              <div className="relative">
+                <MessageSquare className="absolute left-3 top-3 w-4 h-4 text-neutral-400" />
+                <textarea value={form.description}
+                          onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                          className="input-field pl-10 min-h-[100px] resize-none" placeholder={t('messagePlaceholder')} />
+              </div>
+            </div>
+
+            <button type="submit" disabled={loading} className="btn-primary w-full flex items-center justify-center gap-2">
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              {loading ? tc('sending') : t('submit')}
+            </button>
+          </form>
         </div>
       </div>
     </div>

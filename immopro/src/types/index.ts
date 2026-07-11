@@ -10,7 +10,7 @@ export interface EstateWithRelations {
   descriptionAr?: string | null
   descriptionEn?: string | null
   slug: string
-  transactionType: 'RENT' | 'SALE'
+  transaction: 'RENT' | 'SALE'
   status: 'AVAILABLE' | 'RENTED' | 'SOLD' | 'RESERVED' | 'UNAVAILABLE'
   price: number | string
   city: string
@@ -25,7 +25,7 @@ export interface EstateWithRelations {
   floors?: number | null
   floor?: number | null
   yearBuilt?: number | null
-  isFeatured: boolean
+  featured: boolean
   viewCount: number
   createdAt: Date | string
   updatedAt: Date | string
@@ -39,8 +39,7 @@ export interface EstateWithRelations {
   }
   owner?: {
     id: string
-    firstName: string
-    lastName: string
+    name: string
     phone?: string | null
     whatsapp?: string | null
     email?: string | null
@@ -107,7 +106,7 @@ export interface EstateCard {
   titleAr: string
   titleEn: string
   slug: string
-  transactionType: 'RENT' | 'SALE'
+  transaction: 'RENT' | 'SALE'
   status: string
   price: number | string
   city: string
@@ -115,7 +114,7 @@ export interface EstateCard {
   surface?: number | string | null
   rooms?: number | null
   bedrooms?: number | null
-  isFeatured: boolean
+  featured: boolean
   createdAt: Date | string
   category: {
     nameFr: string
