@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { Save, Loader2, Check } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 const SETTING_KEYS = [
   { label: "Nom de l'agence", key: 'agency_name', type: 'text' },
@@ -13,6 +14,7 @@ const SETTING_KEYS = [
 ];
 
 export default function AdminSettingsPage() {
+  const { toast } = useToast();
   const [form, setForm] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -45,9 +47,11 @@ export default function AdminSettingsPage() {
       });
       if (!res.ok) throw new Error('Erreur sauvegarde');
       setSaved(true);
+      toast({ title: 'Paramètres enregistrés', variant: 'success' });
       setTimeout(() => setSaved(false), 2000);
     } catch {
       setError('Erreur lors de la sauvegarde');
+      toast({ title: 'Erreur', description: 'Impossible d\'enregistrer les paramètres.', variant: 'error' });
     } finally {
       setSaving(false);
     }

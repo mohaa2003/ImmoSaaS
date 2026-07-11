@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Edit2, Trash2, Loader2, X, Check } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface Category {
   id: string;
@@ -17,6 +18,7 @@ interface Category {
 const emptyForm = { nameFr: '', nameAr: '', nameEn: '', icon: '🏠', order: 0 };
 
 export default function AdminCategoriesPage() {
+  const { toast } = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -53,6 +55,9 @@ export default function AdminCategoriesPage() {
       setForm(emptyForm);
       setEditing(null);
       setShowForm(false);
+      toast({ title: editing ? 'Catégorie modifiée' : 'Catégorie créée', variant: 'success' });
+    } else {
+      toast({ title: 'Erreur', description: 'Impossible d\'enregistrer la catégorie.', variant: 'error' });
     }
     setSaving(false);
   };
@@ -71,8 +76,13 @@ export default function AdminCategoriesPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm('Supprimer cette catégorie ?')) return;
-    await fetch(`/api/categories/${id}`, { method: 'DELETE' });
-    setCategories((prev) => prev.filter((c) => c.id !== id));
+    const res = await fetch(`/api/categories/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      setCategories((prev) => prev.filter((c) => c.id !== id));
+      toast({ title: 'Catégorie supprimée', variant: 'success' });
+    } else {
+      toast({ title: 'Erreur', description: 'Impossible de supprimer la catégorie.', variant: 'error' });
+    }
   };
 
   return (

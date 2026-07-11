@@ -2,6 +2,7 @@
 // src/components/admin/AdminSidebar.tsx
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import {
   LayoutDashboard, Building2, Tag, Users, UserCircle,
   Phone, MessageSquare, TrendingUp, ShieldCheck, Settings,
@@ -11,10 +12,14 @@ import { cn } from '@/lib/utils'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 
+const SUPER_ADMIN_ROUTES = ['/admin/admins', '/admin/settings']
+
 export default function AdminSidebar() {
   const t = useTranslations('admin')
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const { data: session } = useSession()
+  const role = (session?.user as any)?.role
 
   const NAV_ITEMS = [
     { href: '/admin', label: t('dashboard'), icon: LayoutDashboard, exact: true },
@@ -26,11 +31,15 @@ export default function AdminSidebar() {
     { href: '/admin/demands', label: t('demands'), icon: MessageSquare, badge: true },
     { href: '/admin/sales', label: t('sales'), icon: DollarSign },
     { href: '/admin/stats', label: t('stats'), icon: TrendingUp },
-    { href: '/admin/admins', label: t('admins'), icon: ShieldCheck },
+    { href: '/admin/admins', label: t('admins'), icon: ShieldCheck, superAdmin: true },
     { href: '/admin/types', label: t('types'), icon: Tag },
     { href: '/admin/notifications', label: t('notifications'), icon: Bell },
-    { href: '/admin/settings', label: t('settings'), icon: Settings },
+    { href: '/admin/settings', label: t('settings'), icon: Settings, superAdmin: true },
   ]
+
+  const filteredNav = role === 'SUPER_ADMIN'
+    ? NAV_ITEMS
+    : NAV_ITEMS.filter((item) => !item.superAdmin)
 
   const isActive = (item: typeof NAV_ITEMS[0]) => {
     if (item.exact) return pathname === item.href
@@ -71,7 +80,7 @@ export default function AdminSidebar() {
         </div>
 
         <nav className="flex-1 p-3 overflow-y-auto space-y-0.5">
-          {NAV_ITEMS.map((item) => (
+          {filteredNav.map((item) => (
             <Link
               key={item.href}
               href={item.href}

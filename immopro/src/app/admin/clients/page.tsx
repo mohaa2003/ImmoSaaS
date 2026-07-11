@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Search, Edit2, Trash2, Loader2, X, Check, MessageCircle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface Client {
   id: string;
@@ -16,6 +17,7 @@ interface Client {
 const emptyForm = { name: '', whatsapp: '', phone: '', notes: '' };
 
 export default function AdminClientsPage() {
+  const { toast } = useToast();
   const [clients, setClients] = useState<Client[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -44,7 +46,11 @@ export default function AdminClientsPage() {
     const res = await fetch(url, {
       method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form),
     });
-    if (res.ok) { await load(); setShowForm(false); setEditing(null); setForm(emptyForm); }
+    if (res.ok) { await load(); setShowForm(false); setEditing(null); setForm(emptyForm);
+      toast({ title: editing ? 'Client modifié' : 'Client créé', variant: 'success' });
+    } else {
+      toast({ title: 'Erreur', description: 'Impossible d\'enregistrer le client.', variant: 'error' });
+    }
     setSaving(false);
   };
 
@@ -56,8 +62,9 @@ export default function AdminClientsPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm('Supprimer ce client ?')) return;
-    await fetch(`/api/clients/${id}`, { method: 'DELETE' });
-    load();
+    const res = await fetch(`/api/clients/${id}`, { method: 'DELETE' });
+    if (res.ok) { load(); toast({ title: 'Client supprimé', variant: 'success' }); }
+    else { toast({ title: 'Erreur', description: 'Impossible de supprimer le client.', variant: 'error' }); }
   };
 
   return (

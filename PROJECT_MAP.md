@@ -181,6 +181,34 @@ immopro/
 - Empty `@types/d3-*` dirs cleaned (caused false type errors)
 - Deployed to Vercel with Neon DB ✅
 
+### M4 — Role-Based Access Control ✅
+| Task | File | Status |
+|------|------|--------|
+| Custom middleware with SUPER_ADMIN route protection | `middleware.ts` | ✅ Created |
+| AdminSidebar filters SUPER_ADMIN links for ADMIN role | `AdminSidebar.tsx` | ✅ Updated |
+| Settings PUT endpoint requires SUPER_ADMIN role | `api/settings/route.ts` | ✅ Updated |
+| Admins API already has SUPER_ADMIN checks | `api/admins/route.ts` | ✅ Already done |
+
+RBAC Rules:
+- **SUPER_ADMIN**: Full access (dashboard, estates, categories, owners, clients, orders, demands, sales, stats, admins, types, notifications, settings)
+- **ADMIN**: Access to everything EXCEPT `/admin/admins` and `/admin/settings` (hidden from sidebar + middleware redirect)
+
+### M6 — Polish & UX ✅
+| Task | File | Status |
+|------|------|--------|
+| Toast system (Radix UI + custom hook) | `components/ui/toast.tsx`, `hooks/use-toast.ts`, `components/ui/toaster.tsx` | ✅ Created |
+| Toaster added to admin layout | `app/admin/layout.tsx` | ✅ Updated |
+| Toast on categories CRUD | `admin/categories/page.tsx` | ✅ Added |
+| Toast on owners CRUD | `admin/owners/page.tsx` | ✅ Added |
+| Toast on clients CRUD | `admin/clients/page.tsx` | ✅ Added |
+| Toast on settings save | `admin/settings/page.tsx` | ✅ Added |
+| Sample owners + clients + 6 estates in seed | `prisma/seed.ts` | ✅ Added |
+| Global error boundary | `app/error.tsx` | ✅ Created |
+| Admin error boundary | `app/admin/error.tsx` | ✅ Created |
+| Home page loading skeleton | `app/loading.tsx` | ✅ Created |
+| Admin page loading skeleton | `app/admin/loading.tsx` | ✅ Created |
+| Estate detail loading skeleton | `app/estate/[slug]/loading.tsx` | ✅ Created |
+
 ## [ORPHANS & PENDING]
 
 ### Critical (Must Fix Before Delivery)
@@ -196,17 +224,17 @@ immopro/
 | 4 | ~~i18n not integrated~~ | ~~Various~~ | ~~All French~~ ✅ Fixed |
 | 5 | ~~`<html lang="fr">` hardcoded~~ | ~~`layout.tsx`~~ | ✅ Fixed (LocaleSync) |
 | 6 | ~~Type inconsistencies~~ | ~~`types/index.ts`~~ | ✅ Fixed |
-| 7 | No role-based access control | `middleware.ts`, `admin/layout.tsx` | Any user can access all admin |
+| 7 | ~~No role-based access control~~ | ~~`middleware.ts`~~ | ~~Any user can access all admin~~ ✅ Fixed (M4) |
 | 8 | ~~`email.ts` ignores `to` parameter~~ | ~~`lib/email.ts`~~ | ✅ Fixed |
 | 9 | ~~Admin layout missing `I18nProvider` wrapper~~ | ~~`admin/layout.tsx`~~ | ✅ Fixed (AdminSidebar uses useTranslations) |
 
 ### Nice to Have
 | # | Issue | File | Impact |
 |---|-------|------|--------|
-| 10 | No sample estates in seed | `prisma/seed.ts` | Site appears empty on first load |
+| 10 | ~~No sample estates in seed~~ | ~~`prisma/seed.ts`~~ | ~~Site appears empty~~ ✅ Fixed (6 estates + owners + clients) |
 | 11 | No pagination on admin lists | Various admin pages | Performance with many records |
-| 12 | No toast notifications on CRUD success | Various admin pages | No user feedback |
+| 12 | ~~No toast notifications on CRUD success~~ | ~~Various admin pages~~ | ~~No user feedback~~ ✅ Fixed (M6) |
 | 13 | ~~Hardcoded French strings~~ | ~~Various~~ | ✅ Fixed via i18n |
-| 14 | No error boundaries | Various pages | Poor error UX |
+| 14 | ~~No error boundaries~~ | ~~Various pages~~ | ~~Poor error UX~~ ✅ Fixed (M6) |
 | 15 | Admin edit page for admins missing | `admin/admins/` | Cannot edit existing admins |
-| 16 | No `loading.tsx` files | `app/` routes | No streaming/suspense UX |
+| 16 | ~~No `loading.tsx` files~~ | ~~`app/` routes~~ | ~~No streaming/suspense UX~~ ✅ Fixed (M6) |

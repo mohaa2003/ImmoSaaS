@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Search, Edit2, Trash2, Loader2, X, Check, Phone, Mail } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface Owner {
   id: string;
@@ -18,6 +19,7 @@ interface Owner {
 const emptyForm = { name: '', phone: '', whatsapp: '', email: '', address: '', notes: '' };
 
 export default function AdminOwnersPage() {
+  const { toast } = useToast();
   const [owners, setOwners] = useState<Owner[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -46,7 +48,11 @@ export default function AdminOwnersPage() {
     const res = await fetch(url, {
       method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form),
     });
-    if (res.ok) { await load(); setShowForm(false); setEditing(null); setForm(emptyForm); }
+    if (res.ok) { await load(); setShowForm(false); setEditing(null); setForm(emptyForm);
+      toast({ title: editing ? 'Propriétaire modifié' : 'Propriétaire créé', variant: 'success' });
+    } else {
+      toast({ title: 'Erreur', description: 'Impossible d\'enregistrer le propriétaire.', variant: 'error' });
+    }
     setSaving(false);
   };
 
@@ -58,8 +64,9 @@ export default function AdminOwnersPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm('Supprimer ce propriétaire ?')) return;
-    await fetch(`/api/owners/${id}`, { method: 'DELETE' });
-    load();
+    const res = await fetch(`/api/owners/${id}`, { method: 'DELETE' });
+    if (res.ok) { load(); toast({ title: 'Propriétaire supprimé', variant: 'success' }); }
+    else { toast({ title: 'Erreur', description: 'Impossible de supprimer le propriétaire.', variant: 'error' }); }
   };
 
   return (
