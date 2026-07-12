@@ -113,7 +113,7 @@ immopro/
 │   │
 │   ├── components/
 │   │   ├── layout/            # Navbar, Hero, About, Testimonials, Footer, LocaleSync
-│   │   ├── estate/            # EstateCard, EstatesSection
+│   │   ├── estate/            # EstateCard, EstatesSection, EstateGallery (lightbox+video)
 │   │   ├── forms/             # DemandSection, OrderCallForm
 │   │   └── admin/             # AdminSidebar, TopBar, Forms, Charts
 │   │
@@ -253,6 +253,22 @@ RBAC Rules:
 | Admin detail modal: "Voir l'annonce" link when accepted | `admin/property-requests/page.tsx` | ✅ Added |
 | GET endpoint includes `estate: { slug }` | `api/property-requests/route.ts` | ✅ Added |
 | Toast: "Annonce acceptée et ajoutée aux biens" | `admin/property-requests/page.tsx` | ✅ Added |
+
+### Estate Gallery + Video + Location ✅
+| Task | File | Status |
+|------|------|--------|
+| `locationUrl String?` + `videoUrl String?` on Estate | `prisma/schema.prisma` | ✅ Added |
+| `locationUrl String?` on PropertyRequest | `prisma/schema.prisma` | ✅ Added |
+| `locationUrl` + `videoUrl` in EstateWithRelations type | `types/index.ts` | ✅ Added |
+| Admin form: location URL + video URL fields | `EstateForm.tsx` | ✅ Added |
+| API POST: accept `locationUrl` + `videoUrl` | `api/estates/route.ts` | ✅ Added |
+| API PATCH: accept `locationUrl` + `videoUrl` | `api/estates/[id]/route.ts` | ✅ Added |
+| Property request: pass `locationUrl` on estate creation | `api/property-requests/[id]/route.ts` | ✅ Added |
+| Deposer form: optional location URL field | `app/deposer/page.tsx` | ✅ Added |
+| i18n: `locationUrlLabel`/`locationUrlPlaceholder` (FR/EN/AR) | `locales/fr/`, `locales/en/`, `locales/ar/` | ✅ Added |
+| NEW: `EstateGallery.tsx` — grid + lightbox + video embed + prev/next | `components/estate/EstateGallery.tsx` | ✅ Created |
+| Detail page: EstateGallery replaces static grid | `app/estate/[slug]/page.tsx` | ✅ Updated |
+| Detail page: Location section (Google Maps link + directions) | `app/estate/[slug]/page.tsx` | ✅ Added |
 
 ## [ORPHANS & PENDING]
 

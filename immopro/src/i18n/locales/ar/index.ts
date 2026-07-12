@@ -284,6 +284,8 @@ const ar = {
     cityPlaceholder: 'مثال: الجزائر',
     districtLabel: 'الحي',
     addressLabel: 'العنوان',
+    locationUrlLabel: 'رابط خرائط جوجل (اختياري)',
+    locationUrlPlaceholder: 'https://maps.google.com/?q=...',
     surfaceLabel: 'المساحة (م²)',
     roomsLabel: 'عدد الغرف',
     bedroomsLabel: 'غرف النوم',

@@ -39,6 +39,8 @@ const updateSchema = z.object({
   price: z.number().positive().optional(),
   city: z.string().optional(),
   address: z.string().optional().nullable(),
+  locationUrl: z.string().optional().nullable(),
+  videoUrl: z.string().optional().nullable(),
   surface: z.number().optional().nullable(),
   rooms: z.number().int().optional().nullable(),
   featured: z.boolean().optional(),

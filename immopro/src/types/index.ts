@@ -16,6 +16,8 @@ export interface EstateWithRelations {
   city: string
   district?: string | null
   address?: string | null
+  locationUrl?: string | null
+  videoUrl?: string | null
   latitude?: number | string | null
   longitude?: number | string | null
   surface?: number | string | null

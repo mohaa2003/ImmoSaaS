@@ -284,6 +284,8 @@ const fr = {
     cityPlaceholder: 'ex: Alger',
     districtLabel: 'Quartier',
     addressLabel: 'Adresse',
+    locationUrlLabel: 'Lien Google Maps (optionnel)',
+    locationUrlPlaceholder: 'https://maps.google.com/?q=...',
     surfaceLabel: 'Surface (m²)',
     roomsLabel: 'Nombre de pièces',
     bedroomsLabel: 'Chambres',

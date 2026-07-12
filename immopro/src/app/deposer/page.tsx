@@ -25,6 +25,7 @@ export default function DeposerPage() {
     city: '',
     district: '',
     address: '',
+    locationUrl: '',
     surface: '',
     rooms: '',
     bedrooms: '',
@@ -255,6 +256,17 @@ export default function DeposerPage() {
                   value={form.address}
                   onChange={(e) => update('address', e.target.value)}
                   className="input-field"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">{t('locationUrlLabel')}</label>
+                <input
+                  type="url"
+                  value={form.locationUrl}
+                  onChange={(e) => update('locationUrl', e.target.value)}
+                  className="input-field"
+                  placeholder={t('locationUrlPlaceholder')}
                 />
               </div>
 

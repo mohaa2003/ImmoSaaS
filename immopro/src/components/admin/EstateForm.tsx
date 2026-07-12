@@ -49,6 +49,8 @@ export default function EstateForm({
     price: String((estate?.price as number) || ''),
     city: (estate?.city as string) || '',
     address: (estate?.address as string) || '',
+    locationUrl: (estate?.locationUrl as string) || '',
+    videoUrl: (estate?.videoUrl as string) || '',
     surface: String((estate?.surface as number) || ''),
     rooms: String((estate?.rooms as number) || ''),
     featured: (estate?.featured as boolean) || false,
@@ -348,6 +350,16 @@ export default function EstateForm({
                 placeholder="ex: Rue Didouche Mourad, Alger Centre"
               />
             </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Lien Google Maps (optionnel)</label>
+              <input
+                type="url"
+                value={form.locationUrl}
+                onChange={(e) => setForm({ ...form, locationUrl: e.target.value })}
+                className="input-field"
+                placeholder="https://maps.google.com/?q=..."
+              />
+            </div>
           </div>
         </div>
 
@@ -405,6 +417,21 @@ export default function EstateForm({
             className="hidden"
             onChange={(e) => e.target.files && handleImageUpload(e.target.files)}
           />
+        </div>
+
+        {/* Video */}
+        <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
+          <h2 className="font-semibold text-gray-900">Vidéo (optionnel)</h2>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Lien vidéo (YouTube, Vimeo...)</label>
+            <input
+              type="url"
+              value={form.videoUrl}
+              onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
+              className="input-field"
+              placeholder="https://www.youtube.com/watch?v=..."
+            />
+          </div>
         </div>
 
         {/* Checkboxes sections */}

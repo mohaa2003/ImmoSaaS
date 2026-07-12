@@ -56,6 +56,7 @@ export async function PATCH(
         city: existing.city,
         district: existing.district,
         address: existing.address,
+        locationUrl: existing.locationUrl,
         surface: existing.surface,
         rooms: existing.rooms,
         bedrooms: existing.bedrooms,

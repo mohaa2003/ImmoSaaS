@@ -284,6 +284,8 @@ const en = {
     cityPlaceholder: 'e.g. Algiers',
     districtLabel: 'District',
     addressLabel: 'Address',
+    locationUrlLabel: 'Google Maps Link (optional)',
+    locationUrlPlaceholder: 'https://maps.google.com/?q=...',
     surfaceLabel: 'Area (m²)',
     roomsLabel: 'Rooms',
     bedroomsLabel: 'Bedrooms',

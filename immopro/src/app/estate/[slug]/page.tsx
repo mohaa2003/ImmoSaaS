@@ -1,7 +1,6 @@
 // src/app/estate/[slug]/page.tsx
 import { notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
-import Image from 'next/image'
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { formatPrice, getLocalizedField } from '@/lib/utils'
@@ -11,8 +10,9 @@ import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import {
   MapPin, Maximize2, BedDouble, Bath, Building2,
-  Phone, CheckCircle, XCircle, Home, ArrowLeft, Eye
+  Phone, CheckCircle, XCircle, Home, ArrowLeft, Eye, Navigation
 } from 'lucide-react'
+import EstateGallery from '@/components/estate/EstateGallery'
 
 interface Props {
   params: { slug: string }
@@ -59,7 +59,6 @@ export default async function EstateDetailPage({ params }: Props) {
   const similar = await getSimilarEstates(estate)
   const settings = await prisma.siteSettings.findMany()
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]))
-  const primaryImage = estate.images.find((img) => img.isPrimary) || estate.images[0]
 
   const transactionLabel = estate.transaction === 'RENT' ? 'À louer' : 'À vendre'
 
@@ -78,24 +77,11 @@ export default async function EstateDetailPage({ params }: Props) {
 
         {/* Image Gallery */}
         <div className="container-main mb-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-2xl overflow-hidden md:h-[500px]">
-            {primaryImage && (
-              <div className="relative aspect-[4/3] md:h-full md:min-h-[400px]">
-                <Image
-                  src={primaryImage.url}
-                  alt={t('title')}
-                  fill
-                  className="object-cover"
-                  priority
-                />
-              </div>
-            )}
-            {estate.images.slice(1, 5).map((img) => (
-              <div key={img.id} className="relative aspect-[4/3]">
-                <Image src={img.url} alt={t('title')} fill className="object-cover" />
-              </div>
-            ))}
-          </div>
+          <EstateGallery
+            images={estate.images}
+            videoUrl={estate.videoUrl}
+            title={t('title')}
+          />
         </div>
 
         {/* Content */}
@@ -166,6 +152,36 @@ export default async function EstateDetailPage({ params }: Props) {
                 <div className="bg-gray-50 rounded-xl p-6">
                   <h2 className="text-lg font-semibold text-gray-900 mb-3">Description</h2>
                   <p className="text-gray-600 leading-relaxed whitespace-pre-line">{t('description')}</p>
+                </div>
+              )}
+
+              {/* Location */}
+              {estate.locationUrl && (
+                <div className="bg-gray-50 rounded-xl p-6">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <MapPin className="w-5 h-5 text-green-600" />
+                    Localisation
+                  </h2>
+                  <div className="flex flex-wrap gap-3">
+                    <a
+                      href={estate.locationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
+                    >
+                      <MapPin className="w-4 h-4" />
+                      Voir sur Google Maps
+                    </a>
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(estate.locationUrl)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-lg hover:border-green-400 hover:text-green-700 transition-colors text-sm font-medium"
+                    >
+                      <Navigation className="w-4 h-4" />
+                      Itinéraire
+                    </a>
+                  </div>
                 </div>
               )}
 
