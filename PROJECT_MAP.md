@@ -98,7 +98,7 @@
 ```
 immopro/
 ├── prisma/
-│   ├── schema.prisma          # 22 models, trilingual, dynamic attributes
+│   ├── schema.prisma          # 23 models, trilingual, dynamic attributes with TypeCategory grouping
 │   └── seed.ts                # Seed data (admin, categories, types, testimonials)
 │
 ├── src/
@@ -298,6 +298,30 @@ RBAC Rules:
 | API POST: accept `locationUrl` + `data` in property request | `api/property-requests/route.ts` | ✅ Added |
 | Estate auto-creation: transfer images/video/properties from `data` | `api/property-requests/[id]/route.ts` | ✅ Implemented |
 | i18n: 12 new keys (step2Media, step3Contact, images, video, cancel, sending) | `locales/fr/`, `locales/en/`, `locales/ar/` | ✅ Added |
+
+### Owner Privacy + Admin Form Fields + Property Values ✅
+| Task | File | Status |
+|------|------|--------|
+| Remove owner section from public estate detail page | `app/estate/[slug]/page.tsx` | ✅ Done |
+| Add bedrooms/bathrooms fields to admin form | `components/admin/EstateForm.tsx` | ✅ Done |
+| Add bedrooms/bathrooms to POST/PATCH API schemas | `api/estates/route.ts`, `api/estates/[id]/route.ts` | ✅ Done |
+| Properties with value inputs (chip + text) in admin form | `components/admin/EstateForm.tsx` | ✅ Done |
+| `propertyValues: Record<string, string>` in API schemas | `api/estates/route.ts`, `api/estates/[id]/route.ts` | ✅ Done |
+| Property values in property request transfer | `api/property-requests/[id]/route.ts` | ✅ Done |
+| Label "Type de bien" → "Propriétés de bien" (admin + i18n) | `EstateForm.tsx`, `locales/fr/`, `locales/en/`, `locales/ar/` | ✅ Done |
+
+### Dynamic Type Categories Management ✅
+| Task | File | Status |
+|------|------|--------|
+| `TypeCategory` model with `isSystem` flag for "Autre" protection | `prisma/schema.prisma` | ✅ Created |
+| `categoryId` FK on all 5 type tables (nullable, SetNull on delete) | `prisma/schema.prisma` | ✅ Added |
+| Seeded 6 default categories (Propriétés de bien, Équipements, Fonctionnalités, Installations proches, Documents légaux, Autre) | DB via seed script | ✅ Seeded |
+| CRUD API for TypeCategory | `api/types/categories/route.ts`, `api/types/categories/[id]/route.ts` | ✅ Created |
+| DELETE category reassigns items to "Autre" | `api/types/categories/[id]/route.ts` | ✅ Implemented |
+| PATCH on all 5 type `[id]` endpoints for category reassignment | `api/types/*/[id]/route.ts` | ✅ Added |
+| POST on all 5 type endpoints accepts `categoryId` | `api/types/*/route.ts` | ✅ Added |
+| Types page: full rewrite with dynamic categories, add/delete, move between categories, confirmation dialogs | `admin/types/page.tsx` | ✅ Rewritten |
+| Property values in deposer form (chip + text input) | `app/deposer/page.tsx` | ✅ Done |
 
 ## [ORPHANS & PENDING]
 

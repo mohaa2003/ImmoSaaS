@@ -476,9 +476,9 @@ export default function EstateForm({
           </div>
         </div>
 
-        {/* Type de bien — with values */}
+        {/* Propriétés de bien — with values */}
         <div className="bg-white rounded-xl border border-gray-100 p-6">
-          <h2 className="font-semibold text-gray-900 mb-4">Type de bien</h2>
+          <h2 className="font-semibold text-gray-900 mb-4">Propriétés de bien</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {propertyTypes.map((item) => {
               const selected = propertyValues[item.id] !== undefined;

@@ -315,7 +315,7 @@ const ar = {
     imagesHint: 'JPEG أو PNG أو WebP. حد أقصى 8 ميجا لكل صورة. 10 صور كحد أقصى.',
     videoUrlLabel: 'رابط الفيديو (اختياري)',
     videoUrlHint: 'YouTube أو Vimeo. سيتم إضافة الرابط بعد موافقة المسؤول.',
-    propertyTypesLabel: 'نوع العقار (اختياري)',
+    propertyTypesLabel: 'خصائص العقار',
     equipmentTypesLabel: 'المعدات',
     functionalityTypesLabel: 'الميزات',
     nearbyTypesLabel: 'المرافق القريبة',

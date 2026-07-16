@@ -215,12 +215,34 @@ model EstateImage {
   @@map("estate_images")
 }
 
+model TypeCategory {
+  id                 String             @id @default(cuid())
+  nameFr             String
+  nameAr             String
+  nameEn             String
+  slug               String             @unique
+  isSystem           Boolean            @default(false)
+  order              Int                @default(0)
+  isActive           Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  properties         PropertyType[]
+  equipmentTypes     EquipmentType[]
+  functionalityTypes FunctionalityType[]
+  nearbyTypes        NearbyType[]
+  legalPaperTypes    LegalPaperType[]
+
+  @@map("type_categories")
+}
+
 model PropertyType {
   id         String           @id @default(cuid())
   nameFr     String
   nameAr     String
   nameEn     String
   unit       String?
+  categoryId String?
+  category   TypeCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt  DateTime         @default(now())
   properties EstateProperty[]
 
@@ -239,13 +261,15 @@ model EstateProperty {
 }
 
 model EquipmentType {
-  id         String             @id @default(cuid())
-  nameFr     String
-  nameAr     String
-  nameEn     String
-  icon       String?
-  createdAt  DateTime           @default(now())
-  equipments EstateEquipment[]
+  id              String             @id @default(cuid())
+  nameFr          String
+  nameAr          String
+  nameEn          String
+  icon            String?
+  categoryId      String?
+  category        TypeCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt       DateTime           @default(now())
+  equipments      EstateEquipment[]
 
   @@map("equipment_types")
 }
@@ -261,13 +285,15 @@ model EstateEquipment {
 }
 
 model FunctionalityType {
-  id               String                @id @default(cuid())
-  nameFr           String
-  nameAr           String
-  nameEn           String
-  icon             String?
-  createdAt        DateTime              @default(now())
-  functionalities  EstateFunctionality[]
+  id                  String                @id @default(cuid())
+  nameFr              String
+  nameAr              String
+  nameEn              String
+  icon                String?
+  categoryId          String?
+  category            TypeCategory?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt           DateTime              @default(now())
+  functionalities     EstateFunctionality[]
 
   @@map("functionality_types")
 }
@@ -288,6 +314,8 @@ model NearbyType {
   nameAr       String
   nameEn       String
   icon         String?
+  categoryId   String?
+  category     TypeCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt    DateTime       @default(now())
   nearbyPlaces EstateNearby[]
 
@@ -306,12 +334,14 @@ model EstateNearby {
 }
 
 model LegalPaperType {
-  id          String             @id @default(cuid())
-  nameFr      String
-  nameAr      String
-  nameEn      String
-  createdAt   DateTime           @default(now())
-  legalPapers EstateLegalPaper[]
+  id           String             @id @default(cuid())
+  nameFr       String
+  nameAr       String
+  nameEn       String
+  categoryId   String?
+  category     TypeCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt    DateTime           @default(now())
+  legalPapers  EstateLegalPaper[]
 
   @@map("legal_paper_types")
 }

@@ -55,7 +55,7 @@ export default function DeposerPage() {
 
   const [images, setImages] = useState<UploadedImage[]>([])
   const [uploading, setUploading] = useState(false)
-  const [selectedProperties, setSelectedProperties] = useState<string[]>([])
+  const [propertyValues, setPropertyValues] = useState<Record<string, string>>({})
   const [selectedEquipment, setSelectedEquipment] = useState<string[]>([])
   const [selectedFunctionalities, setSelectedFunctionalities] = useState<string[]>([])
   const [selectedNearby, setSelectedNearby] = useState<string[]>([])
@@ -130,6 +130,17 @@ export default function DeposerPage() {
     setList((prev) => prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id])
   }
 
+  const toggleProperty = (id: string) => {
+    setPropertyValues((prev) => {
+      if (prev[id] !== undefined) {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      }
+      return { ...prev, [id]: '' }
+    })
+  }
+
   const step1Valid = form.title.trim() && form.city.trim() && form.transaction
   const step2Valid = true
   const step3Valid = form.ownerName.trim() && form.ownerPhone.trim()
@@ -154,7 +165,8 @@ export default function DeposerPage() {
           data: {
             images,
             videoUrl: form.videoUrl || null,
-            propertyTypeIds: selectedProperties,
+            propertyTypeIds: Object.keys(propertyValues),
+            propertyValues,
             equipmentTypeIds: selectedEquipment,
             functionalityTypeIds: selectedFunctionalities,
             nearbyTypeIds: selectedNearby,
@@ -440,21 +452,34 @@ export default function DeposerPage() {
               {propertyTypes.length > 0 && (
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-2">{t('propertyTypesLabel')}</label>
-                  <div className="flex flex-wrap gap-2">
-                    {propertyTypes.map((pt) => (
-                      <button
-                        key={pt.id}
-                        type="button"
-                        onClick={() => toggleListItem(selectedProperties, setSelectedProperties, pt.id)}
-                        className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
-                          selectedProperties.includes(pt.id)
-                            ? 'bg-brand-50 border-brand-300 text-brand-700'
-                            : 'bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300'
-                        }`}
-                      >
-                        {typeName(pt)}
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {propertyTypes.map((pt) => {
+                      const selected = propertyValues[pt.id] !== undefined
+                      return (
+                        <div key={pt.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${selected ? 'bg-brand-50 border-brand-300' : 'bg-white border-neutral-200'}`}>
+                          <button
+                            type="button"
+                            onClick={() => toggleProperty(pt.id)}
+                            className={`px-3 py-1.5 rounded-full text-sm border transition-colors flex-shrink-0 ${
+                              selected
+                                ? 'bg-brand-500 text-white border-brand-500'
+                                : 'bg-white text-neutral-600 border-neutral-200 hover:border-brand-300'
+                            }`}
+                          >
+                            {typeName(pt)}
+                          </button>
+                          {selected && (
+                            <input
+                              type="text"
+                              value={propertyValues[pt.id] || ''}
+                              onChange={(e) => setPropertyValues((prev) => ({ ...prev, [pt.id]: e.target.value }))}
+                              className="flex-1 min-w-0 px-2.5 py-1.5 text-sm border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                              placeholder="Valeur..."
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
               )}

@@ -315,7 +315,7 @@ const fr = {
     imagesHint: 'JPEG, PNG ou WebP. Max 8 Mo par image. 10 images maximum.',
     videoUrlLabel: 'Lien vidéo (optionnel)',
     videoUrlHint: 'YouTube ou Vimeo. Le lien sera ajouté à l\'annonce après validation.',
-    propertyTypesLabel: 'Type de bien (optionnel)',
+    propertyTypesLabel: 'Propriétés de bien',
     equipmentTypesLabel: 'Équipements',
     functionalityTypesLabel: 'Fonctionnalités',
     nearbyTypesLabel: 'Installations proches',

@@ -1,115 +1,347 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { Plus, Trash2, Loader2, X, Check } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, AlertTriangle, ArrowRightLeft } from 'lucide-react';
 
-type TypeSection = {
-  label: string;
-  endpoint: string;
-  items: Array<{ id: string; nameFr: string; nameAr?: string; nameEn?: string }>;
+interface TypeItem {
+  id: string;
+  nameFr: string;
+  nameAr?: string;
+  nameEn?: string;
+}
+
+interface TypeCategory {
+  id: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn: string;
+  slug: string;
+  isSystem: boolean;
+  order: number;
+  properties?: TypeItem[];
+  equipmentTypes?: TypeItem[];
+  functionalityTypes?: TypeItem[];
+  nearbyTypes?: TypeItem[];
+  legalPaperTypes?: TypeItem[];
+}
+
+const SECTION_KEY_MAP: Record<string, string> = {
+  'propriete-de-bien': 'properties',
+  'equipements': 'equipmentTypes',
+  'fonctionnalites': 'functionalityTypes',
+  'installations-proches': 'nearbyTypes',
+  'documents-legaux': 'legalPaperTypes',
 };
 
-const SECTIONS = [
-  { label: 'Propriétés', endpoint: '/api/types/property' },
-  { label: 'Équipements', endpoint: '/api/types/equipment' },
-  { label: 'Fonctionnalités', endpoint: '/api/types/functionality' },
-  { label: 'Installations proches', endpoint: '/api/types/nearby' },
-  { label: 'Documents légaux', endpoint: '/api/types/legal' },
-];
+const ENDPOINT_MAP: Record<string, string> = {
+  properties: '/api/types/property',
+  equipmentTypes: '/api/types/equipment',
+  functionalityTypes: '/api/types/functionality',
+  nearbyTypes: '/api/types/nearby',
+  legalPaperTypes: '/api/types/legal',
+};
 
-function TypeManager({ label, endpoint }: { label: string; endpoint: string }) {
-  const [items, setItems] = useState<Array<{ id: string; nameFr: string }>>([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [nameFr, setNameFr] = useState('');
-  const [saving, setSaving] = useState(false);
+function getItemsForCategory(cat: TypeCategory): TypeItem[] {
+  const key = SECTION_KEY_MAP[cat.slug]
+  if (key && (cat as any)[key]) return (cat as any)[key] as TypeItem[]
+  return [
+    ...(cat.properties || []),
+    ...(cat.equipmentTypes || []),
+    ...(cat.functionalityTypes || []),
+    ...(cat.nearbyTypes || []),
+    ...(cat.legalPaperTypes || []),
+  ]
+}
 
-  useEffect(() => {
-    fetch(endpoint).then(r => r.json()).then(d => { setItems(d || []); setLoading(false); });
-  }, [endpoint]);
+function getEndpointForCategory(cat: TypeCategory): string {
+  const key = SECTION_KEY_MAP[cat.slug]
+  if (key && ENDPOINT_MAP[key]) return ENDPOINT_MAP[key]
+  // For custom categories, use the first available endpoint that has items
+  if (cat.properties?.length) return ENDPOINT_MAP.properties
+  if (cat.equipmentTypes?.length) return ENDPOINT_MAP.equipmentTypes
+  if (cat.functionalityTypes?.length) return ENDPOINT_MAP.functionalityTypes
+  if (cat.nearbyTypes?.length) return ENDPOINT_MAP.nearbyTypes
+  if (cat.legalPaperTypes?.length) return ENDPOINT_MAP.legalPaperTypes
+  return ENDPOINT_MAP.equipmentTypes
+}
 
-  const handleAdd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nameFr.trim()) return;
-    setSaving(true);
-    const res = await fetch(endpoint, {
+export default function AdminTypesPage() {
+  const [categories, setCategories] = useState<TypeCategory[]>([])
+  const [loading, setLoading] = useState(true)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [showAddCategory, setShowAddCategory] = useState(false)
+  const [newCatName, setNewCatName] = useState('')
+  const [savingCat, setSavingCat] = useState(false)
+
+  const fetchCategories = useCallback(async () => {
+    const res = await fetch('/api/types/categories')
+    if (res.ok) {
+      const data = await res.json()
+      setCategories(data)
+    }
+    setLoading(false)
+  }, [])
+
+  useEffect(() => { fetchCategories() }, [fetchCategories])
+
+  const handleAddCategory = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newCatName.trim()) return
+    setSavingCat(true)
+    const res = await fetch('/api/types/categories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nameFr, nameAr: '', nameEn: '' }),
-    });
+      body: JSON.stringify({ nameFr: newCatName, nameAr: '', nameEn: '' }),
+    })
     if (res.ok) {
-      const item = await res.json();
-      setItems(prev => [...prev, item]);
-      setNameFr('');
-      setShowForm(false);
+      setNewCatName('')
+      setShowAddCategory(false)
+      fetchCategories()
     }
-    setSaving(false);
-  };
+    setSavingCat(false)
+  }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Supprimer cet élément ?')) return;
-    await fetch(`${endpoint}/${id}`, { method: 'DELETE' });
-    setItems(prev => prev.filter(i => i.id !== id));
-  };
+  const handleDeleteCategory = async (cat: TypeCategory) => {
+    if (cat.isSystem) return
+    if (!confirm(`Supprimer la catégorie "${cat.nameFr}" ? Les attributs seront déplacés vers "Autre". Cette action est irréversible.`)) return
+    await fetch(`/api/types/categories/${cat.id}`, { method: 'DELETE' })
+    fetchCategories()
+  }
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-gray-900">{label}</h3>
-        <button onClick={() => setShowForm(!showForm)} className="p-1.5 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 transition-colors">
+    <div className="p-6 max-w-4xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Types & Attributs</h1>
+          <p className="text-gray-500 text-sm mt-1">Gérez les catégories et les attributs disponibles dans les formulaires</p>
+        </div>
+        <button
+          onClick={() => setShowAddCategory(!showAddCategory)}
+          className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors text-sm font-medium"
+        >
           <Plus className="w-4 h-4" />
+          Ajouter une catégorie
         </button>
       </div>
 
-      {showForm && (
-        <form onSubmit={handleAdd} className="flex gap-2 mb-4">
+      {showAddCategory && (
+        <form onSubmit={handleAddCategory} className="flex gap-2 mb-4 bg-white rounded-xl border border-gray-100 p-4">
           <input
             type="text"
-            value={nameFr}
-            onChange={e => setNameFr(e.target.value)}
-            placeholder="Nom en français"
+            value={newCatName}
+            onChange={e => setNewCatName(e.target.value)}
+            placeholder="Nom de la catégorie (FR)"
             className="input-field flex-1 text-sm"
             autoFocus
           />
-          <button type="submit" disabled={saving} className="p-2 rounded-lg bg-green-600 text-white hover:bg-green-700">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+          <button type="submit" disabled={savingCat} className="p-2 rounded-lg bg-green-600 text-white hover:bg-green-700">
+            {savingCat ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
           </button>
-          <button type="button" onClick={() => setShowForm(false)} className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">
+          <button type="button" onClick={() => setShowAddCategory(false)} className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">
             <X className="w-4 h-4" />
           </button>
         </form>
       )}
 
       {loading ? (
-        <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin text-gray-400" /></div>
+        <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          {items.map(item => (
-            <div key={item.id} className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-sm text-gray-700 group">
-              <span>{item.nameFr}</span>
-              <button onClick={() => handleDelete(item.id)} className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600">
-                <X className="w-3 h-3" />
-              </button>
-            </div>
+        <div className="space-y-4">
+          {categories.map(cat => (
+            <CategorySection
+              key={cat.id}
+              category={cat}
+              categories={categories}
+              onRefresh={fetchCategories}
+              onDeleteCategory={handleDeleteCategory}
+            />
           ))}
-          {items.length === 0 && <p className="text-sm text-gray-400">Aucun élément</p>}
+          {categories.length === 0 && (
+            <p className="text-sm text-gray-400 text-center py-8">Aucune catégorie</p>
+          )}
         </div>
       )}
     </div>
-  );
+  )
 }
 
-export default function AdminTypesPage() {
+function CategorySection({
+  category,
+  categories,
+  onRefresh,
+  onDeleteCategory,
+}: {
+  category: TypeCategory;
+  categories: TypeCategory[];
+  onRefresh: () => void;
+  onDeleteCategory: (cat: TypeCategory) => void;
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const [items, setItems] = useState<TypeItem[]>(getItemsForCategory(category))
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [movingId, setMovingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    setItems(getItemsForCategory(category))
+  }, [category])
+
+  const endpoint = getEndpointForCategory(category)
+
+  const handleAddItem = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newName.trim()) return
+    setSaving(true)
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nameFr: newName, nameAr: '', nameEn: '', categoryId: category.id }),
+    })
+    if (res.ok) {
+      const item = await res.json()
+      setItems(prev => [...prev, item])
+      setNewName('')
+      setShowAddForm(false)
+    }
+    setSaving(false)
+  }
+
+  const handleDeleteItem = async (itemId: string) => {
+    if (!confirm('Supprimer cet attribut ? Cette action est irréversible.')) return
+    await fetch(`${endpoint}/${itemId}`, { method: 'DELETE' })
+    setItems(prev => prev.filter(i => i.id !== itemId))
+  }
+
+  const handleMoveItem = async (itemId: string, targetCategoryId: string) => {
+    const targetCat = categories.find(c => c.id === targetCategoryId)
+    if (!targetCat) return
+    const targetKey = SECTION_KEY_MAP[targetCat.slug]
+    const targetEndpoint = ENDPOINT_MAP[targetKey] || endpoint
+    await fetch(`${endpoint}/${itemId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ categoryId: targetCategoryId }),
+    })
+    // If moving to a different endpoint, delete from current and create in target
+    if (targetEndpoint !== endpoint) {
+      const item = items.find(i => i.id === itemId)
+      if (item) {
+        await fetch(`${endpoint}/${itemId}`, { method: 'DELETE' })
+        const createRes = await fetch(targetEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nameFr: item.nameFr, nameAr: item.nameAr || '', nameEn: item.nameEn || '', categoryId: targetCategoryId }),
+        })
+        if (createRes.ok) {
+          setItems(prev => prev.filter(i => i.id !== itemId))
+        }
+      }
+    } else {
+      setItems(prev => prev.map(i => i.id === itemId ? { ...i, categoryId: targetCategoryId } : i))
+    }
+    setMovingId(null)
+    onRefresh()
+  }
+
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Types & Attributs</h1>
-        <p className="text-gray-500 text-sm mt-1">Gérez les options disponibles dans le formulaire de création de biens</p>
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      <div
+        className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition-colors"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <div className="flex items-center gap-3">
+          {expanded ? <ChevronDown className="w-4 h-4 text-gray-400" /> : <ChevronRight className="w-4 h-4 text-gray-400" />}
+          <h3 className="font-semibold text-gray-900">{category.nameFr}</h3>
+          <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">{items.length}</span>
+          {category.isSystem && (
+            <span className="text-xs text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Système</span>
+          )}
+        </div>
+        {!category.isSystem && (
+          <button
+            onClick={(e) => { e.stopPropagation(); onDeleteCategory(category) }}
+            className="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        )}
       </div>
-      <div className="space-y-4">
-        {SECTIONS.map(s => (
-          <TypeManager key={s.endpoint} label={s.label} endpoint={s.endpoint} />
-        ))}
-      </div>
+
+      {expanded && (
+        <div className="border-t border-gray-100 p-4 space-y-3">
+          {/* Add form */}
+          <div className="flex items-center gap-2 mb-3">
+            <button
+              onClick={() => setShowAddForm(!showAddForm)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-green-600 bg-green-50 rounded-lg hover:bg-green-100 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Ajouter un attribut
+            </button>
+          </div>
+
+          {showAddForm && (
+            <form onSubmit={handleAddItem} className="flex gap-2 mb-3">
+              <input
+                type="text"
+                value={newName}
+                onChange={e => setNewName(e.target.value)}
+                placeholder="Nom en français"
+                className="input-field flex-1 text-sm"
+                autoFocus
+              />
+              <button type="submit" disabled={saving} className="p-2 rounded-lg bg-green-600 text-white hover:bg-green-700">
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              </button>
+              <button type="button" onClick={() => setShowAddForm(false)} className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">
+                <X className="w-4 h-4" />
+              </button>
+            </form>
+          )}
+
+          {/* Items list */}
+          <div className="flex flex-wrap gap-2">
+            {items.map(item => (
+              <div key={item.id} className="flex items-center gap-1 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-sm text-gray-700 group">
+                <span>{item.nameFr}</span>
+                {movingId === item.id ? (
+                  <select
+                    className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
+                    onChange={(e) => {
+                      if (e.target.value) handleMoveItem(item.id, e.target.value)
+                      else setMovingId(null)
+                    }}
+                    onBlur={() => setMovingId(null)}
+                    autoFocus
+                  >
+                    <option value="">Annuler</option>
+                    {categories.filter(c => c.id !== category.id).map(c => (
+                      <option key={c.id} value={c.id}>{c.nameFr}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => setMovingId(movingId === item.id ? null : item.id)}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity text-blue-400 hover:text-blue-600"
+                      title="Changer de catégorie"
+                    >
+                      <ArrowRightLeft className="w-3 h-3" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteItem(item.id)}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </>
+                )}
+              </div>
+            ))}
+            {items.length === 0 && <p className="text-sm text-gray-400">Aucun attribut</p>}
+          </div>
+        </div>
+      )}
     </div>
-  );
+  )
 }
