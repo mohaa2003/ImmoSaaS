@@ -456,6 +456,7 @@ model PropertyRequest {
   ownerEmail    String?
   status        PropertyRequestStatus @default(PENDING)
   notes         String?               @db.Text
+  data          Json?
   createdAt     DateTime              @default(now())
   updatedAt     DateTime              @updatedAt
 

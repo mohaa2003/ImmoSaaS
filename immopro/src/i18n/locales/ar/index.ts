@@ -306,6 +306,18 @@ const ar = {
     successTitle: 'تم إرسال الإعلان!',
     successMessage: 'تم تسجيل طلبك بنجاح. سنتواصل معك في أقرب وقت.',
     backHome: 'العودة إلى الصفحة الرئيسية',
+    step2Media: 'الصور والفيديو',
+    step3Contact: 'بيانات الاتصال',
+    maxImagesReached: 'الحد الأقصى 10 صور',
+    uploadError: 'خطأ في تحميل الصور',
+    imagesLabel: 'صور العقار',
+    addImage: 'إضافة',
+    imagesHint: 'JPEG أو PNG أو WebP. حد أقصى 8 ميجا لكل صورة. 10 صور كحد أقصى.',
+    videoUrlLabel: 'رابط الفيديو (اختياري)',
+    videoUrlHint: 'YouTube أو Vimeo. سيتم إضافة الرابط بعد موافقة المسؤول.',
+    propertyTypesLabel: 'نوع العقار (اختياري)',
+    cancel: 'إلغاء',
+    sending: 'إرسال...',
   },
 }
 

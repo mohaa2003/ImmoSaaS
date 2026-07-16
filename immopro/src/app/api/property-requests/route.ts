@@ -9,8 +9,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const {
       title, categoryId, transaction, price, city, district, address,
-      surface, rooms, bedrooms, bathrooms, description,
+      surface, rooms, bedrooms, bathrooms, description, locationUrl,
       ownerName, ownerPhone, ownerWhatsapp, ownerEmail,
+      data,
     } = body
 
     if (!title || !transaction || !city || !ownerName || !ownerPhone) {
@@ -31,10 +32,12 @@ export async function POST(req: NextRequest) {
         bedrooms: bedrooms ? Number(bedrooms) : null,
         bathrooms: bathrooms ? Number(bathrooms) : null,
         description: description || null,
+        locationUrl: locationUrl || null,
         ownerName,
         ownerPhone,
         ownerWhatsapp: ownerWhatsapp || null,
         ownerEmail: ownerEmail || null,
+        data: data || null,
       },
     })
 

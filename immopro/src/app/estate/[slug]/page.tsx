@@ -155,16 +155,22 @@ export default async function EstateDetailPage({ params }: Props) {
                 </div>
               )}
 
-              {/* Location */}
-              {estate.locationUrl && (
+              {/* Location — commune-level only (privacy) */}
+              {(estate.city || estate.district || estate.locationUrl) && (
                 <div className="bg-gray-50 rounded-xl p-6">
                   <h2 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
                     <MapPin className="w-5 h-5 text-green-600" />
                     Localisation
                   </h2>
+                  <p className="text-sm text-gray-500 mb-3">
+                    {estate.address && <>{estate.address}, </>}
+                    {[estate.district, estate.city].filter(Boolean).join(', ')}
+                  </p>
                   <div className="flex flex-wrap gap-3">
                     <a
-                      href={estate.locationUrl}
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        [estate.district, estate.city, 'Algérie'].filter(Boolean).join(', ')
+                      )}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
@@ -173,7 +179,9 @@ export default async function EstateDetailPage({ params }: Props) {
                       Voir sur Google Maps
                     </a>
                     <a
-                      href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(estate.locationUrl)}`}
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                        [estate.district, estate.city, 'Algérie'].filter(Boolean).join(', ')
+                      )}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-lg hover:border-green-400 hover:text-green-700 transition-colors text-sm font-medium"

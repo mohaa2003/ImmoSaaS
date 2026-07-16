@@ -38,6 +38,7 @@ const updateSchema = z.object({
   status: z.enum(['AVAILABLE', 'RENTED', 'SOLD', 'UNAVAILABLE']).optional(),
   price: z.number().positive().optional(),
   city: z.string().optional(),
+  district: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
   locationUrl: z.string().optional().nullable(),
   videoUrl: z.string().optional().nullable(),

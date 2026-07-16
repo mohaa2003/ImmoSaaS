@@ -14,55 +14,75 @@ export async function PATCH(
   const body = await req.json()
   const { status, notes } = body
 
-  const existing = await prisma.propertyRequest.findUnique({
-    where: { id: params.id },
-  })
-  if (!existing) {
-    return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
-  }
-
-  if (status === 'ACCEPTED' && existing.status !== 'ACCEPTED') {
-    if (existing.estateId) {
-      const updated = await prisma.propertyRequest.update({
-        where: { id: params.id },
-        data: { ...(status && { status }), ...(notes !== undefined && { notes }) },
-        include: { category: true, estate: true },
-      })
-      return NextResponse.json(updated)
+    const existing = await prisma.propertyRequest.findUnique({
+      where: { id: params.id },
+    })
+    if (!existing) {
+      return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
     }
 
-    const owner = await findOrCreateOwner({
-      name: existing.ownerName,
-      phone: existing.ownerPhone,
-      whatsapp: existing.ownerWhatsapp,
-      email: existing.ownerEmail,
-    })
+    if (status === 'ACCEPTED' && existing.status !== 'ACCEPTED') {
+      if (existing.estateId) {
+        const updated = await prisma.propertyRequest.update({
+          where: { id: params.id },
+          data: { ...(status && { status }), ...(notes !== undefined && { notes }) },
+          include: { category: true, estate: true },
+        })
+        return NextResponse.json(updated)
+      }
 
-    const slug = generateSlug(existing.title)
+      const owner = await findOrCreateOwner({
+        name: existing.ownerName,
+        phone: existing.ownerPhone,
+        whatsapp: existing.ownerWhatsapp,
+        email: existing.ownerEmail,
+      })
 
-    const estate = await prisma.estate.create({
-      data: {
-        titleFr: existing.title,
-        titleAr: existing.title,
-        titleEn: existing.title,
-        descriptionFr: existing.description,
-        descriptionAr: existing.description,
-        descriptionEn: existing.description,
-        slug,
-        categoryId: existing.categoryId!,
-        ownerId: owner.id,
-        transaction: existing.transaction,
-        price: existing.price ?? 0,
-        city: existing.city,
-        district: existing.district,
-        address: existing.address,
-        locationUrl: existing.locationUrl,
-        surface: existing.surface,
-        rooms: existing.rooms,
-        bedrooms: existing.bedrooms,
-        bathrooms: existing.bathrooms,
-      },
-    })
+      const slug = generateSlug(existing.title)
+
+      const extraData = existing.data as Record<string, any> | null
+      const videoUrl = extraData?.videoUrl || null
+      const images = extraData?.images as Array<{ url: string; publicId: string; width: number; height: number }> | undefined
+      const propertyTypeIds = extraData?.propertyTypeIds as string[] | undefined
+
+      const estate = await prisma.estate.create({
+        data: {
+          titleFr: existing.title,
+          titleAr: existing.title,
+          titleEn: existing.title,
+          descriptionFr: existing.description,
+          descriptionAr: existing.description,
+          descriptionEn: existing.description,
+          slug,
+          categoryId: existing.categoryId!,
+          ownerId: owner.id,
+          transaction: existing.transaction,
+          price: existing.price ?? 0,
+          city: existing.city,
+          district: existing.district,
+          address: existing.address,
+          locationUrl: existing.locationUrl,
+          surface: existing.surface,
+          rooms: existing.rooms,
+          bedrooms: existing.bedrooms,
+          bathrooms: existing.bathrooms,
+          videoUrl,
+          images: images && images.length > 0 ? {
+            create: images.map((img, idx) => ({
+              url: img.url,
+              publicId: img.publicId,
+              width: img.width,
+              height: img.height,
+              order: idx,
+            })),
+          } : undefined,
+          properties: propertyTypeIds && propertyTypeIds.length > 0 ? {
+            create: propertyTypeIds.map((typeId) => ({
+              propertyTypeId: typeId,
+            })),
+          } : undefined,
+        },
+      })
 
     console.log(`[property-requests] Estate ${estate.id} created from request ${params.id}`)
 

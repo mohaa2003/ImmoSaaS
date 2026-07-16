@@ -1,21 +1,32 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { Building2, User, ArrowRight, ArrowLeft, Check, Loader2, CheckCircle2 } from 'lucide-react'
+import {
+  Building2, User, Camera, ArrowRight, ArrowLeft, Check,
+  Loader2, CheckCircle2, X, Upload, Film,
+} from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
+import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect'
 
 interface Category { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null }
+interface PropertyType { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null }
+interface UploadedImage { url: string; publicId: string; width: number; height: number }
+
+const MAX_IMAGES = 10
+const MAX_FILE_SIZE = 8 * 1024 * 1024
 
 export default function DeposerPage() {
   const t = useTranslations('propertyRequest')
   const [step, setStep] = useState(1)
   const [categories, setCategories] = useState<Category[]>([])
+  const [propertyTypes, setPropertyTypes] = useState<PropertyType[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState('')
   const locale = useLocale()
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [form, setForm] = useState({
     title: '',
@@ -31,28 +42,87 @@ export default function DeposerPage() {
     bedrooms: '',
     bathrooms: '',
     description: '',
+    videoUrl: '',
     ownerName: '',
     ownerPhone: '',
     ownerWhatsapp: '',
     ownerEmail: '',
   })
 
+  const [images, setImages] = useState<UploadedImage[]>([])
+  const [uploading, setUploading] = useState(false)
+  const [selectedProperties, setSelectedProperties] = useState<string[]>([])
+
   useEffect(() => {
-    fetch('/api/categories')
-      .then((r) => r.json())
-      .then((data) => setCategories(Array.isArray(data) ? data : data.categories || []))
+    Promise.all([
+      fetch('/api/categories').then((r) => r.json()),
+      fetch('/api/types/property').then((r) => r.json()),
+    ])
+      .then(([catData, propData]) => {
+        setCategories(Array.isArray(catData) ? catData : catData.categories || [])
+        setPropertyTypes(Array.isArray(propData) ? propData : [])
+      })
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [])
 
   const update = (field: string, value: string) => setForm((prev) => ({ ...prev, [field]: value }))
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+
+    const remaining = MAX_IMAGES - images.length
+    if (remaining <= 0) {
+      setError(t('maxImagesReached'))
+      return
+    }
+
+    const toUpload = Array.from(files).slice(0, remaining)
+    setUploading(true)
+    setError('')
+
+    const formData = new FormData()
+    toUpload.forEach((file) => {
+      if (file.size <= MAX_FILE_SIZE) {
+        formData.append('files', file)
+      }
+    })
+
+    try {
+      const res = await fetch('/api/upload/public', { method: 'POST', body: formData })
+      const data = await res.json()
+      if (data.files) {
+        setImages((prev) => [...prev, ...data.files])
+      }
+      if (data.errors?.length) {
+        setError(data.errors.join(', '))
+      }
+    } catch {
+      setError(t('uploadError'))
+    } finally {
+      setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const removeImage = (idx: number) => {
+    setImages((prev) => prev.filter((_, i) => i !== idx))
+  }
+
+  const toggleProperty = (id: string) => {
+    setSelectedProperties((prev) =>
+      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
+    )
+  }
+
   const step1Valid = form.title.trim() && form.city.trim() && form.transaction
-  const step2Valid = form.ownerName.trim() && form.ownerPhone.trim()
-  const canProceed = step === 1 ? step1Valid : step2Valid
+  const step2Valid = true
+  const step3Valid = form.ownerName.trim() && form.ownerPhone.trim()
+  const canProceed = step === 1 ? step1Valid : step === 2 ? step2Valid : step3Valid
 
   const handleSubmit = async () => {
-    if (!step2Valid) return
+    if (!step3Valid) return
     setSubmitting(true)
     setError('')
 
@@ -67,6 +137,11 @@ export default function DeposerPage() {
           rooms: form.rooms ? Number(form.rooms) : undefined,
           bedrooms: form.bedrooms ? Number(form.bedrooms) : undefined,
           bathrooms: form.bathrooms ? Number(form.bathrooms) : undefined,
+          data: {
+            images,
+            videoUrl: form.videoUrl || null,
+            propertyTypeIds: selectedProperties,
+          },
         }),
       })
 
@@ -109,6 +184,18 @@ export default function DeposerPage() {
     return `${c.icon || ''} ${c.nameFr}`
   }
 
+  const propertyTypeName = (p: PropertyType) => {
+    if (locale === 'ar') return `${p.icon || ''} ${p.nameAr}`
+    if (locale === 'en') return `${p.icon || ''} ${p.nameEn}`
+    return `${p.icon || ''} ${p.nameFr}`
+  }
+
+  const steps = [
+    { num: 1, label: t('step1') },
+    { num: 2, label: t('step2Media') },
+    { num: 3, label: t('step3Contact') },
+  ]
+
   return (
     <div className="min-h-screen bg-neutral-50 pt-24 pb-16 px-4">
       <div className="max-w-2xl mx-auto">
@@ -117,19 +204,18 @@ export default function DeposerPage() {
           <p className="text-neutral-500">{t('subtitle')}</p>
         </div>
 
-        {/* Steps indicator */}
-        <div className="flex items-center justify-center gap-4 mb-8">
-          {[1, 2].map((s) => (
-            <div key={s} className="flex items-center gap-2">
+        <div className="flex items-center justify-center gap-3 mb-8">
+          {steps.map((s, i) => (
+            <div key={s.num} className="flex items-center gap-2">
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                step >= s ? 'bg-brand-600 text-white' : 'bg-neutral-200 text-neutral-500'
+                step >= s.num ? 'bg-brand-600 text-white' : 'bg-neutral-200 text-neutral-500'
               }`}>
-                {step > s ? <Check className="w-4 h-4" /> : s}
+                {step > s.num ? <Check className="w-4 h-4" /> : s.num}
               </div>
-              <span className={`text-sm ${step >= s ? 'text-neutral-900 font-medium' : 'text-neutral-400'}`}>
-                {s === 1 ? t('step1') : t('step2')}
+              <span className={`text-sm hidden sm:inline ${step >= s.num ? 'text-neutral-900 font-medium' : 'text-neutral-400'}`}>
+                {s.label}
               </span>
-              {s < 2 && <div className="w-12 h-px bg-neutral-200 mx-2" />}
+              {i < steps.length - 1 && <div className="w-8 h-px bg-neutral-200 mx-1" />}
             </div>
           ))}
         </div>
@@ -139,7 +225,7 @@ export default function DeposerPage() {
         )}
 
         <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6 sm:p-8">
-          {step === 1 ? (
+          {step === 1 && (
             <div className="space-y-5">
               <div className="flex items-center gap-2 mb-2">
                 <Building2 className="w-5 h-5 text-brand-600" />
@@ -226,28 +312,13 @@ export default function DeposerPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">{t('cityLabel')}</label>
-                  <input
-                    type="text"
-                    value={form.city}
-                    onChange={(e) => update('city', e.target.value)}
-                    className="input-field"
-                    placeholder={t('cityPlaceholder')}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">{t('districtLabel')}</label>
-                  <input
-                    type="text"
-                    value={form.district}
-                    onChange={(e) => update('district', e.target.value)}
-                    className="input-field"
-                  />
-                </div>
-              </div>
+              <WilayaCommuneSelect
+                wilaya={form.city}
+                commune={form.district}
+                onWilayaChange={(v) => update('city', v)}
+                onCommuneChange={(v) => update('district', v)}
+                required
+              />
 
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">{t('addressLabel')}</label>
@@ -281,11 +352,102 @@ export default function DeposerPage() {
                 />
               </div>
             </div>
-          ) : (
+          )}
+
+          {step === 2 && (
+            <div className="space-y-5">
+              <div className="flex items-center gap-2 mb-2">
+                <Camera className="w-5 h-5 text-brand-600" />
+                <h2 className="font-semibold text-neutral-900">{t('step2Media')}</h2>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-2">{t('imagesLabel')}</label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  multiple
+                  onChange={handleImageUpload}
+                  className="hidden"
+                  id="image-upload"
+                />
+                <div className="flex flex-wrap gap-3 mb-3">
+                  {images.map((img, idx) => (
+                    <div key={idx} className="relative w-24 h-24 rounded-lg overflow-hidden border border-neutral-200 group">
+                      <img src={img.url} alt="" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removeImage(idx)}
+                        className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                  {images.length < MAX_IMAGES && (
+                    <label
+                      htmlFor="image-upload"
+                      className="w-24 h-24 rounded-lg border-2 border-dashed border-neutral-300 flex flex-col items-center justify-center text-neutral-400 hover:border-brand-400 hover:text-brand-500 cursor-pointer transition-colors"
+                    >
+                      {uploading ? (
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <>
+                          <Upload className="w-5 h-5 mb-1" />
+                          <span className="text-xs">{t('addImage')}</span>
+                        </>
+                      )}
+                    </label>
+                  )}
+                </div>
+                <p className="text-xs text-neutral-400">{t('imagesHint')}</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">{t('videoUrlLabel')}</label>
+                <div className="relative">
+                  <Film className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <input
+                    type="url"
+                    value={form.videoUrl}
+                    onChange={(e) => update('videoUrl', e.target.value)}
+                    className="input-field pl-10"
+                    placeholder="https://youtube.com/watch?v=..."
+                  />
+                </div>
+                <p className="text-xs text-neutral-400 mt-1">{t('videoUrlHint')}</p>
+              </div>
+
+              {propertyTypes.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-2">{t('propertyTypesLabel')}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {propertyTypes.map((pt) => (
+                      <button
+                        key={pt.id}
+                        type="button"
+                        onClick={() => toggleProperty(pt.id)}
+                        className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                          selectedProperties.includes(pt.id)
+                            ? 'bg-brand-50 border-brand-300 text-brand-700'
+                            : 'bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300'
+                        }`}
+                      >
+                        {propertyTypeName(pt)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 3 && (
             <div className="space-y-5">
               <div className="flex items-center gap-2 mb-2">
                 <User className="w-5 h-5 text-brand-600" />
-                <h2 className="font-semibold text-neutral-900">{t('step2')}</h2>
+                <h2 className="font-semibold text-neutral-900">{t('step3Contact')}</h2>
               </div>
 
               <div>
@@ -337,16 +499,15 @@ export default function DeposerPage() {
             </div>
           )}
 
-          {/* Navigation */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-neutral-100">
             {step === 1 ? (
               <Link href="/" className="px-4 py-2 text-neutral-500 hover:text-neutral-700 text-sm">
-                Annuler
+                {t('cancel')}
               </Link>
             ) : (
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => setStep(step - 1)}
                 className="flex items-center gap-1.5 px-4 py-2 text-neutral-500 hover:text-neutral-700 text-sm"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -354,11 +515,11 @@ export default function DeposerPage() {
               </button>
             )}
 
-            {step === 1 ? (
+            {step < 3 ? (
               <button
                 type="button"
-                onClick={() => setStep(2)}
-                disabled={!step1Valid}
+                onClick={() => setStep(step + 1)}
+                disabled={!canProceed}
                 className="flex items-center gap-2 px-6 py-2.5 bg-brand-600 text-white rounded-xl hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
               >
                 {t('next')}
@@ -368,13 +529,13 @@ export default function DeposerPage() {
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={submitting || !step2Valid}
+                disabled={submitting || !step3Valid}
                 className="flex items-center gap-2 px-6 py-2.5 bg-brand-600 text-white rounded-xl hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
               >
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Envoi...
+                    {t('sending')}
                   </>
                 ) : (
                   <>

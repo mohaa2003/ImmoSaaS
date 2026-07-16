@@ -306,6 +306,18 @@ const fr = {
     successTitle: 'Annonce envoyée !',
     successMessage: 'Votre demande a été enregistrée avec succès. Notre équipe vous contactera très rapidement.',
     backHome: 'Retour à l\'accueil',
+    step2Media: 'Photos & Vidéo',
+    step3Contact: 'Vos coordonnées',
+    maxImagesReached: 'Maximum 10 images autorisées',
+    uploadError: 'Erreur lors de l\'upload des images',
+    imagesLabel: 'Photos du bien',
+    addImage: 'Ajouter',
+    imagesHint: 'JPEG, PNG ou WebP. Max 8 Mo par image. 10 images maximum.',
+    videoUrlLabel: 'Lien vidéo (optionnel)',
+    videoUrlHint: 'YouTube ou Vimeo. Le lien sera ajouté à l\'annonce après validation.',
+    propertyTypesLabel: 'Type de bien (optionnel)',
+    cancel: 'Annuler',
+    sending: 'Envoi...',
   },
 }
 

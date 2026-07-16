@@ -306,6 +306,18 @@ const en = {
     successTitle: 'Listing submitted!',
     successMessage: 'Your request has been recorded successfully. Our team will contact you very soon.',
     backHome: 'Back to home',
+    step2Media: 'Photos & Video',
+    step3Contact: 'Your Contact Details',
+    maxImagesReached: 'Maximum 10 images allowed',
+    uploadError: 'Error uploading images',
+    imagesLabel: 'Property Photos',
+    addImage: 'Add',
+    imagesHint: 'JPEG, PNG or WebP. Max 8 MB per image. 10 images maximum.',
+    videoUrlLabel: 'Video link (optional)',
+    videoUrlHint: 'YouTube or Vimeo. The link will be added after admin approval.',
+    propertyTypesLabel: 'Property type (optional)',
+    cancel: 'Cancel',
+    sending: 'Sending...',
   },
 }
 

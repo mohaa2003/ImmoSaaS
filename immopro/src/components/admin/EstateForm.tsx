@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Upload, X, Plus, Loader2, Building2 } from 'lucide-react';
+import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect';
 
 interface Owner { id: string; name: string }
 interface Category { id: string; nameFr: string }
@@ -48,6 +49,7 @@ export default function EstateForm({
     status: (estate?.status as string) || 'AVAILABLE',
     price: String((estate?.price as number) || ''),
     city: (estate?.city as string) || '',
+    district: (estate?.district as string) || '',
     address: (estate?.address as string) || '',
     locationUrl: (estate?.locationUrl as string) || '',
     videoUrl: (estate?.videoUrl as string) || '',
@@ -329,18 +331,16 @@ export default function EstateForm({
                 placeholder="ex: 3"
               />
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Ville *</label>
-              <input
-                type="text"
-                value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
+            <div className="md:col-span-3">
+              <WilayaCommuneSelect
+                wilaya={form.city}
+                commune={form.district}
+                onWilayaChange={(v) => setForm({ ...form, city: v })}
+                onCommuneChange={(v) => setForm({ ...form, district: v })}
                 required
-                className="input-field"
-                placeholder="ex: Alger"
               />
             </div>
-            <div className="md:col-span-2">
+            <div className="md:col-span-3">
               <label className="block text-sm font-medium text-gray-700 mb-1">Adresse complète</label>
               <input
                 type="text"
