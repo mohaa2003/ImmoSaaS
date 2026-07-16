@@ -10,7 +10,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect'
 
 interface Category { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null }
-interface PropertyType { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null }
+interface TypeItem { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null }
 interface UploadedImage { url: string; publicId: string; width: number; height: number }
 
 const MAX_IMAGES = 10
@@ -20,7 +20,11 @@ export default function DeposerPage() {
   const t = useTranslations('propertyRequest')
   const [step, setStep] = useState(1)
   const [categories, setCategories] = useState<Category[]>([])
-  const [propertyTypes, setPropertyTypes] = useState<PropertyType[]>([])
+  const [propertyTypes, setPropertyTypes] = useState<TypeItem[]>([])
+  const [equipmentTypes, setEquipmentTypes] = useState<TypeItem[]>([])
+  const [functionalityTypes, setFunctionalityTypes] = useState<TypeItem[]>([])
+  const [nearbyTypes, setNearbyTypes] = useState<TypeItem[]>([])
+  const [legalPaperTypes, setLegalPaperTypes] = useState<TypeItem[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -52,15 +56,27 @@ export default function DeposerPage() {
   const [images, setImages] = useState<UploadedImage[]>([])
   const [uploading, setUploading] = useState(false)
   const [selectedProperties, setSelectedProperties] = useState<string[]>([])
+  const [selectedEquipment, setSelectedEquipment] = useState<string[]>([])
+  const [selectedFunctionalities, setSelectedFunctionalities] = useState<string[]>([])
+  const [selectedNearby, setSelectedNearby] = useState<string[]>([])
+  const [selectedLegalPapers, setSelectedLegalPapers] = useState<string[]>([])
 
   useEffect(() => {
     Promise.all([
       fetch('/api/categories').then((r) => r.json()),
       fetch('/api/types/property').then((r) => r.json()),
+      fetch('/api/types/equipment').then((r) => r.json()),
+      fetch('/api/types/functionality').then((r) => r.json()),
+      fetch('/api/types/nearby').then((r) => r.json()),
+      fetch('/api/types/legal').then((r) => r.json()),
     ])
-      .then(([catData, propData]) => {
+      .then(([catData, propData, eqData, funcData, nearData, legalData]) => {
         setCategories(Array.isArray(catData) ? catData : catData.categories || [])
         setPropertyTypes(Array.isArray(propData) ? propData : [])
+        setEquipmentTypes(Array.isArray(eqData) ? eqData : [])
+        setFunctionalityTypes(Array.isArray(funcData) ? funcData : [])
+        setNearbyTypes(Array.isArray(nearData) ? nearData : [])
+        setLegalPaperTypes(Array.isArray(legalData) ? legalData : [])
       })
       .catch(() => {})
       .finally(() => setLoading(false))
@@ -110,10 +126,8 @@ export default function DeposerPage() {
     setImages((prev) => prev.filter((_, i) => i !== idx))
   }
 
-  const toggleProperty = (id: string) => {
-    setSelectedProperties((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
-    )
+  const toggleListItem = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, id: string) => {
+    setList((prev) => prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id])
   }
 
   const step1Valid = form.title.trim() && form.city.trim() && form.transaction
@@ -141,6 +155,10 @@ export default function DeposerPage() {
             images,
             videoUrl: form.videoUrl || null,
             propertyTypeIds: selectedProperties,
+            equipmentTypeIds: selectedEquipment,
+            functionalityTypeIds: selectedFunctionalities,
+            nearbyTypeIds: selectedNearby,
+            legalPaperTypeIds: selectedLegalPapers,
           },
         }),
       })
@@ -184,7 +202,7 @@ export default function DeposerPage() {
     return `${c.icon || ''} ${c.nameFr}`
   }
 
-  const propertyTypeName = (p: PropertyType) => {
+  const typeName = (p: TypeItem) => {
     if (locale === 'ar') return `${p.icon || ''} ${p.nameAr}`
     if (locale === 'en') return `${p.icon || ''} ${p.nameEn}`
     return `${p.icon || ''} ${p.nameFr}`
@@ -427,14 +445,102 @@ export default function DeposerPage() {
                       <button
                         key={pt.id}
                         type="button"
-                        onClick={() => toggleProperty(pt.id)}
+                        onClick={() => toggleListItem(selectedProperties, setSelectedProperties, pt.id)}
                         className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
                           selectedProperties.includes(pt.id)
                             ? 'bg-brand-50 border-brand-300 text-brand-700'
                             : 'bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300'
                         }`}
                       >
-                        {propertyTypeName(pt)}
+                        {typeName(pt)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {equipmentTypes.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-2">{t('equipmentTypesLabel')}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {equipmentTypes.map((et) => (
+                      <button
+                        key={et.id}
+                        type="button"
+                        onClick={() => toggleListItem(selectedEquipment, setSelectedEquipment, et.id)}
+                        className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                          selectedEquipment.includes(et.id)
+                            ? 'bg-brand-50 border-brand-300 text-brand-700'
+                            : 'bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300'
+                        }`}
+                      >
+                        {typeName(et)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {functionalityTypes.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-2">{t('functionalityTypesLabel')}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {functionalityTypes.map((ft) => (
+                      <button
+                        key={ft.id}
+                        type="button"
+                        onClick={() => toggleListItem(selectedFunctionalities, setSelectedFunctionalities, ft.id)}
+                        className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                          selectedFunctionalities.includes(ft.id)
+                            ? 'bg-brand-50 border-brand-300 text-brand-700'
+                            : 'bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300'
+                        }`}
+                      >
+                        {typeName(ft)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {nearbyTypes.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-2">{t('nearbyTypesLabel')}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {nearbyTypes.map((nt) => (
+                      <button
+                        key={nt.id}
+                        type="button"
+                        onClick={() => toggleListItem(selectedNearby, setSelectedNearby, nt.id)}
+                        className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                          selectedNearby.includes(nt.id)
+                            ? 'bg-brand-50 border-brand-300 text-brand-700'
+                            : 'bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300'
+                        }`}
+                      >
+                        {typeName(nt)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {legalPaperTypes.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-2">{t('legalPaperTypesLabel')}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {legalPaperTypes.map((lt) => (
+                      <button
+                        key={lt.id}
+                        type="button"
+                        onClick={() => toggleListItem(selectedLegalPapers, setSelectedLegalPapers, lt.id)}
+                        className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                          selectedLegalPapers.includes(lt.id)
+                            ? 'bg-brand-50 border-brand-300 text-brand-700'
+                            : 'bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300'
+                        }`}
+                      >
+                        {typeName(lt)}
                       </button>
                     ))}
                   </div>

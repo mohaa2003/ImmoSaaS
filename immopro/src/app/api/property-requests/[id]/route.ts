@@ -44,6 +44,10 @@ export async function PATCH(
       const videoUrl = extraData?.videoUrl || null
       const images = extraData?.images as Array<{ url: string; publicId: string; width: number; height: number }> | undefined
       const propertyTypeIds = extraData?.propertyTypeIds as string[] | undefined
+      const equipmentTypeIds = extraData?.equipmentTypeIds as string[] | undefined
+      const functionalityTypeIds = extraData?.functionalityTypeIds as string[] | undefined
+      const nearbyTypeIds = extraData?.nearbyTypeIds as string[] | undefined
+      const legalPaperTypeIds = extraData?.legalPaperTypeIds as string[] | undefined
 
       const estate = await prisma.estate.create({
         data: {
@@ -79,6 +83,26 @@ export async function PATCH(
           properties: propertyTypeIds && propertyTypeIds.length > 0 ? {
             create: propertyTypeIds.map((typeId) => ({
               propertyTypeId: typeId,
+            })),
+          } : undefined,
+          equipments: equipmentTypeIds && equipmentTypeIds.length > 0 ? {
+            create: equipmentTypeIds.map((typeId) => ({
+              equipmentTypeId: typeId,
+            })),
+          } : undefined,
+          functionalities: functionalityTypeIds && functionalityTypeIds.length > 0 ? {
+            create: functionalityTypeIds.map((typeId) => ({
+              functionalityTypeId: typeId,
+            })),
+          } : undefined,
+          nearbyPlaces: nearbyTypeIds && nearbyTypeIds.length > 0 ? {
+            create: nearbyTypeIds.map((typeId) => ({
+              nearbyTypeId: typeId,
+            })),
+          } : undefined,
+          legalPapers: legalPaperTypeIds && legalPaperTypeIds.length > 0 ? {
+            create: legalPaperTypeIds.map((typeId) => ({
+              legalPaperTypeId: typeId,
             })),
           } : undefined,
         },

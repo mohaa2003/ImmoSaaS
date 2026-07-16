@@ -65,7 +65,8 @@
 │  /api/settings ──► GET/PUT (SiteSettings upsert)             │
 │  /api/testimonials ──► GET (active testimonials)             │
 │  /api/stats ──► GET aggregates                               │
-│  /api/upload ──► POST (Cloudinary)                           │
+│  /api/upload ──► POST (Cloudinary, auth required)              │
+│  /api/upload/public ──► POST (Cloudinary, no auth, 8MB limit)  │
 │  /api/property-requests ──► GET (admin), POST (public)       │
 │  /api/property-requests/[id] ──► PATCH, DELETE (admin)       │
 │  /api/types/* ──► CRUD (equipment, functionality, nearby,    │
@@ -97,7 +98,7 @@
 ```
 immopro/
 ├── prisma/
-│   ├── schema.prisma          # 21 models, trilingual, dynamic attributes
+│   ├── schema.prisma          # 22 models, trilingual, dynamic attributes
 │   └── seed.ts                # Seed data (admin, categories, types, testimonials)
 │
 ├── src/
@@ -106,21 +107,25 @@ immopro/
 │   │   ├── layout.tsx         # Root layout (fonts, metadata, I18nProvider)
 │   │   ├── globals.css        # Tailwind + custom styles
 │   │   ├── auth/signin/       # Admin login
-│   │   ├── deposer/           # Public property submission (2-step form)
-│   │   ├── estate/[slug]/     # Estate detail (SSR)
-│   │   ├── admin/             # Admin panel (14 sections)
-│   │   └── api/               # 15 API route groups
+│   │   ├── deposer/           # Public property submission (3-step form)
+│   │   ├── estate/[slug]/     # Estate detail (SSR, commune-level location)
+│   │   ├── admin/             # Admin panel (15 sections)
+│   │   └── api/               # 17 API route groups
 │   │
 │   ├── components/
-│   │   ├── layout/            # Navbar, Hero, About, Testimonials, Footer, LocaleSync
+│   │   ├── layout/            # Navbar, Hero, About, Testimonials, Footer, LocaleSync, Providers
 │   │   ├── estate/            # EstateCard, EstatesSection, EstateGallery (lightbox+video)
 │   │   ├── forms/             # DemandSection, OrderCallForm
-│   │   └── admin/             # AdminSidebar, TopBar, Forms, Charts
+│   │   ├── ui/                # WilayaCommuneSelect, toast, toaster
+│   │   └── admin/             # AdminSidebar, TopBar, EstateForm, Charts
+│   │
+│   ├── data/
+│   │   └── wilayas.ts         # 58 wilayas + 1541 communes (parsed from CSV)
 │   │
 │   ├── lib/
 │   │   ├── auth.ts            # NextAuth config (JWT + Credentials)
 │   │   ├── prisma.ts          # Prisma singleton
-│   │   ├── email.ts           # Nodemailer + Resend (fixed: uses 'to' param)
+│   │   ├── email.ts           # Nodemailer + Resend
 │   │   └── utils.ts           # cn(), formatPrice(), slugify(), etc.
 │   │
 │   ├── i18n/
@@ -129,7 +134,7 @@ immopro/
 │   │   └── locales/           # fr/, en/, ar/ — all keys complete
 │   │
 │   ├── types/index.ts         # TypeScript interfaces (aligned with Prisma)
-│   └── middleware.ts          # Auth protection for /admin/*
+│   └── middleware.ts          # Auth + RBAC protection for /admin/*
 │
 └── PROJECT_MAP.md             # This file
 ```
@@ -270,32 +275,41 @@ RBAC Rules:
 | Detail page: EstateGallery replaces static grid | `app/estate/[slug]/page.tsx` | ✅ Updated |
 | Detail page: Location section (Google Maps link + directions) | `app/estate/[slug]/page.tsx` | ✅ Added |
 
-## [ORPHANS & PENDING]
+### Wilaya/Commune Dropdowns + Location Privacy ✅
+| Task | File | Status |
+|------|------|--------|
+| `data/wilayas.ts` — 58 wilayas + 1541 communes from CSV | `src/data/wilayas.ts` | ✅ Created |
+| `WilayaCommuneSelect` component (searchable, two-level) | `src/components/ui/WilayaCommuneSelect.tsx` | ✅ Created |
+| Admin EstateForm: city input → WilayaCommuneSelect | `EstateForm.tsx` | ✅ Updated |
+| `district` field added to estate create/update schemas | `api/estates/route.ts`, `api/estates/[id]/route.ts` | ✅ Added |
+| Deposer form: city input → WilayaCommuneSelect | `app/deposer/page.tsx` | ✅ Updated |
+| Location privacy: public page shows commune-level link | `app/estate/[slug]/page.tsx` | ✅ Updated |
+| Location privacy: exact `locationUrl` only in admin | `app/estate/[slug]/page.tsx` | ✅ Implemented |
 
-### Critical (Must Fix Before Delivery)
-| # | Issue | File | Impact |
-|---|-------|------|--------|
-| 1 | ~~AdminSidebar icon bug~~ | ~~`AdminSidebar.tsx`~~ | ~~Runtime crash~~ ✅ Fixed |
-| 2 | ~~Settings page non-functional~~ | ~~`admin/settings/page.tsx`~~ | ~~Cannot configure~~ ✅ Fixed |
-| 3 | ~~Missing edit estate page~~ | ~~`admin/estates/[id]/edit/`~~ | ~~404~~ ✅ Verified exists |
+### Expanded Public Submission Form ✅
+| Task | File | Status |
+|------|------|--------|
+| `data Json?` field on PropertyRequest | `prisma/schema.prisma` | ✅ Added |
+| Public upload endpoint `/api/upload/public` (8MB, 10 files, image-only) | `api/upload/public/route.ts` | ✅ Created |
+| Deposer: 3-step form (details, media+properties, contact) | `app/deposer/page.tsx` | ✅ Rewritten |
+| Deposer: image upload with preview + remove | `app/deposer/page.tsx` | ✅ Added |
+| Deposer: video URL field | `app/deposer/page.tsx` | ✅ Added |
+| Deposer: property type chip selection | `app/deposer/page.tsx` | ✅ Added |
+| API POST: accept `locationUrl` + `data` in property request | `api/property-requests/route.ts` | ✅ Added |
+| Estate auto-creation: transfer images/video/properties from `data` | `api/property-requests/[id]/route.ts` | ✅ Implemented |
+| i18n: 12 new keys (step2Media, step3Contact, images, video, cancel, sending) | `locales/fr/`, `locales/en/`, `locales/ar/` | ✅ Added |
+
+## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
 | # | Issue | File | Impact |
 |---|-------|------|--------|
-| 4 | ~~i18n not integrated~~ | ~~Various~~ | ~~All French~~ ✅ Fixed |
-| 5 | ~~`<html lang="fr">` hardcoded~~ | ~~`layout.tsx`~~ | ✅ Fixed (LocaleSync) |
-| 6 | ~~Type inconsistencies~~ | ~~`types/index.ts`~~ | ✅ Fixed |
-| 7 | ~~No role-based access control~~ | ~~`middleware.ts`~~ | ~~Any user can access all admin~~ ✅ Fixed (M4) |
-| 8 | ~~`email.ts` ignores `to` parameter~~ | ~~`lib/email.ts`~~ | ✅ Fixed |
-| 9 | ~~Admin layout missing `I18nProvider` wrapper~~ | ~~`admin/layout.tsx`~~ | ✅ Fixed (AdminSidebar uses useTranslations) |
+| 1 | No pagination on admin lists | Various admin pages | Performance with many records |
+| 2 | Admin edit page for admins missing | `admin/admins/` | Cannot edit existing admins |
+| 3 | Deposer form: i18n for property type names from API | `app/deposer/page.tsx` | Uses locale fields directly |
 
 ### Nice to Have
 | # | Issue | File | Impact |
 |---|-------|------|--------|
-| 10 | ~~No sample estates in seed~~ | ~~`prisma/seed.ts`~~ | ~~Site appears empty~~ ✅ Fixed (6 estates + owners + clients) |
-| 11 | No pagination on admin lists | Various admin pages | Performance with many records |
-| 12 | ~~No toast notifications on CRUD success~~ | ~~Various admin pages~~ | ~~No user feedback~~ ✅ Fixed (M6) |
-| 13 | ~~Hardcoded French strings~~ | ~~Various~~ | ✅ Fixed via i18n |
-| 14 | ~~No error boundaries~~ | ~~Various pages~~ | ~~Poor error UX~~ ✅ Fixed (M6) |
-| 15 | Admin edit page for admins missing | `admin/admins/` | Cannot edit existing admins |
-| 16 | ~~No `loading.tsx` files~~ | ~~`app/` routes~~ | ~~No streaming/suspense UX~~ ✅ Fixed (M6) |
+| 4 | EstateCard: show commune on public cards | `EstateCard.tsx` | Better location context |
+| 5 | Seed: add wilaya/district to sample estates | `prisma/seed.ts` | Better demo data |

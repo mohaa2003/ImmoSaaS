@@ -335,8 +335,8 @@ export default function EstateForm({
               <WilayaCommuneSelect
                 wilaya={form.city}
                 commune={form.district}
-                onWilayaChange={(v) => setForm({ ...form, city: v })}
-                onCommuneChange={(v) => setForm({ ...form, district: v })}
+                onWilayaChange={(v) => setForm((prev) => ({ ...prev, city: v }))}
+                onCommuneChange={(v) => setForm((prev) => ({ ...prev, district: v }))}
                 required
               />
             </div>
@@ -345,7 +345,7 @@ export default function EstateForm({
               <input
                 type="text"
                 value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
                 className="input-field"
                 placeholder="ex: Rue Didouche Mourad, Alger Centre"
               />

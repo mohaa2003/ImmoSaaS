@@ -107,7 +107,7 @@ export default async function EstateDetailPage({ params }: Props) {
                 <h1 className="text-2xl md:text-3xl font-bold text-gray-900">{t('title')}</h1>
                 <div className="flex items-center gap-1.5 mt-2 text-gray-500">
                   <MapPin className="w-4 h-4 flex-shrink-0" />
-                  <span className="text-sm">{estate.address || estate.city}</span>
+                  <span className="text-sm">{[estate.district, estate.city].filter(Boolean).join(', ')}</span>
                 </div>
                 <div className="mt-4">
                   <span className="text-3xl font-bold text-green-700">{formatPrice(Number(estate.price))}</span>
@@ -163,7 +163,6 @@ export default async function EstateDetailPage({ params }: Props) {
                     Localisation
                   </h2>
                   <p className="text-sm text-gray-500 mb-3">
-                    {estate.address && <>{estate.address}, </>}
                     {[estate.district, estate.city].filter(Boolean).join(', ')}
                   </p>
                   <div className="flex flex-wrap gap-3">
