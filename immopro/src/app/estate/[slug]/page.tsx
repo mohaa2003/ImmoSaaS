@@ -10,7 +10,7 @@ import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import {
   MapPin, Maximize2, BedDouble, Bath, Building2,
-  Phone, CheckCircle, XCircle, Home, ArrowLeft, Eye, Navigation
+  CheckCircle, Home, ArrowLeft, Eye, Navigation
 } from 'lucide-react'
 import EstateGallery from '@/components/estate/EstateGallery'
 
@@ -23,7 +23,6 @@ async function getEstate(slug: string) {
     where: { slug },
     include: {
       category: true,
-      owner: true,
       images: { orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }] },
       properties: { include: { propertyType: true } },
       equipments: { include: { equipmentType: true } },
@@ -261,29 +260,6 @@ export default async function EstateDetailPage({ params }: Props) {
                         {l.legalPaperType.nameFr}
                       </div>
                     ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Owner */}
-              {estate.owner && (
-                <div className="bg-gray-50 rounded-xl p-5">
-                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Propriétaire</h2>
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
-                      <span className="text-green-700 font-bold text-lg">
-                        {(estate.owner as any).name?.[0]?.toUpperCase() || 'P'}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="font-medium text-gray-900">{(estate.owner as any).name}</p>
-                      {estate.owner.phone && (
-                        <div className="text-sm text-gray-500 flex items-center gap-1.5 mt-0.5">
-                          <Phone className="w-3.5 h-3.5" />
-                          {estate.owner.phone}
-                        </div>
-                      )}
-                    </div>
                   </div>
                 </div>
               )}

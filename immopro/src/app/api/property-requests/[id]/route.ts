@@ -44,6 +44,7 @@ export async function PATCH(
       const videoUrl = extraData?.videoUrl || null
       const images = extraData?.images as Array<{ url: string; publicId: string; width: number; height: number }> | undefined
       const propertyTypeIds = extraData?.propertyTypeIds as string[] | undefined
+      const propertyValues = extraData?.propertyValues as Record<string, string> | undefined
       const equipmentTypeIds = extraData?.equipmentTypeIds as string[] | undefined
       const functionalityTypeIds = extraData?.functionalityTypeIds as string[] | undefined
       const nearbyTypeIds = extraData?.nearbyTypeIds as string[] | undefined
@@ -83,6 +84,7 @@ export async function PATCH(
           properties: propertyTypeIds && propertyTypeIds.length > 0 ? {
             create: propertyTypeIds.map((typeId) => ({
               propertyTypeId: typeId,
+              value: (propertyValues || {})[typeId] || '',
             })),
           } : undefined,
           equipments: equipmentTypeIds && equipmentTypeIds.length > 0 ? {

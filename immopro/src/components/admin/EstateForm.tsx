@@ -55,15 +55,21 @@ export default function EstateForm({
     videoUrl: (estate?.videoUrl as string) || '',
     surface: String((estate?.surface as number) || ''),
     rooms: String((estate?.rooms as number) || ''),
+    bedrooms: String((estate?.bedrooms as number) || ''),
+    bathrooms: String((estate?.bathrooms as number) || ''),
     featured: (estate?.featured as boolean) || false,
   });
 
   const [images, setImages] = useState<Array<{ url: string; isMain: boolean }>>(
     (estate?.images as Array<{ url: string; isMain: boolean }>) || []
   );
-  const [selectedProperties, setSelectedProperties] = useState<string[]>(
-    ((estate as Record<string, unknown>)?.properties as Array<{ propertyTypeId: string }>)?.map((p) => p.propertyTypeId) || []
-  );
+  const [propertyValues, setPropertyValues] = useState<Record<string, string>>(() => {
+    const props = ((estate as Record<string, unknown>)?.properties as Array<{ propertyTypeId: string; value?: string }>) || [];
+    return props.reduce<Record<string, string>>((acc, p) => {
+      acc[p.propertyTypeId] = p.value || '';
+      return acc;
+    }, {});
+  });
   const [selectedEquipment, setSelectedEquipment] = useState<string[]>(
     ((estate as Record<string, unknown>)?.equipments as Array<{ equipmentTypeId: string }>)?.map((e) => e.equipmentTypeId) || []
   );
@@ -99,6 +105,17 @@ export default function EstateForm({
     setList((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
   };
 
+  const toggleProperty = (id: string) => {
+    setPropertyValues((prev) => {
+      if (prev[id] !== undefined) {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      }
+      return { ...prev, [id]: '' };
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -109,8 +126,11 @@ export default function EstateForm({
       price: parseFloat(form.price),
       surface: form.surface ? parseFloat(form.surface) : undefined,
       rooms: form.rooms ? parseInt(form.rooms) : undefined,
+      bedrooms: form.bedrooms ? parseInt(form.bedrooms) : undefined,
+      bathrooms: form.bathrooms ? parseInt(form.bathrooms) : undefined,
       images,
-      propertyTypeIds: selectedProperties,
+      propertyTypeIds: Object.keys(propertyValues),
+      propertyValues,
       equipmentTypeIds: selectedEquipment,
       functionalityTypeIds: selectedFunctionalities,
       nearbyTypeIds: selectedNearby,
@@ -331,6 +351,28 @@ export default function EstateForm({
                 placeholder="ex: 3"
               />
             </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Chambres</label>
+              <input
+                type="number"
+                value={form.bedrooms}
+                onChange={(e) => setForm({ ...form, bedrooms: e.target.value })}
+                min="0"
+                className="input-field"
+                placeholder="ex: 2"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Salles de bain</label>
+              <input
+                type="number"
+                value={form.bathrooms}
+                onChange={(e) => setForm({ ...form, bathrooms: e.target.value })}
+                min="0"
+                className="input-field"
+                placeholder="ex: 1"
+              />
+            </div>
             <div className="md:col-span-3">
               <WilayaCommuneSelect
                 wilaya={form.city}
@@ -434,9 +476,42 @@ export default function EstateForm({
           </div>
         </div>
 
-        {/* Checkboxes sections */}
+        {/* Type de bien — with values */}
+        <div className="bg-white rounded-xl border border-gray-100 p-6">
+          <h2 className="font-semibold text-gray-900 mb-4">Type de bien</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {propertyTypes.map((item) => {
+              const selected = propertyValues[item.id] !== undefined;
+              return (
+                <div key={item.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${selected ? 'bg-green-50 border-green-300' : 'bg-white border-gray-200'}`}>
+                  <button
+                    type="button"
+                    onClick={() => toggleProperty(item.id)}
+                    className={`px-3 py-1.5 rounded-full text-sm border transition-colors flex-shrink-0 ${
+                      selected
+                        ? 'bg-green-600 text-white border-green-600'
+                        : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
+                    }`}
+                  >
+                    {item.nameFr}
+                  </button>
+                  {selected && (
+                    <input
+                      type="text"
+                      value={propertyValues[item.id] || ''}
+                      onChange={(e) => setPropertyValues((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                      className="flex-1 min-w-0 input-field text-sm"
+                      placeholder="Valeur..."
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Other checkbox sections */}
         {[
-          { title: 'Propriétés', items: propertyTypes, selected: selectedProperties, setSelected: setSelectedProperties },
           { title: 'Équipements', items: equipmentTypes, selected: selectedEquipment, setSelected: setSelectedEquipment },
           { title: 'Fonctionnalités', items: functionalityTypes, selected: selectedFunctionalities, setSelected: setSelectedFunctionalities },
           { title: 'Installations proches', items: nearbyTypes, selected: selectedNearby, setSelected: setSelectedNearby },

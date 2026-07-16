@@ -44,10 +44,13 @@ const updateSchema = z.object({
   videoUrl: z.string().optional().nullable(),
   surface: z.number().optional().nullable(),
   rooms: z.number().int().optional().nullable(),
+  bedrooms: z.number().int().optional().nullable(),
+  bathrooms: z.number().int().optional().nullable(),
   featured: z.boolean().optional(),
   // Relations — arrays of IDs
   images: z.array(z.object({ url: z.string(), isMain: z.boolean().optional() })).optional(),
   propertyTypeIds: z.array(z.string()).optional(),
+  propertyValues: z.record(z.string(), z.string()).optional(),
   equipmentTypeIds: z.array(z.string()).optional(),
   functionalityTypeIds: z.array(z.string()).optional(),
   nearbyTypeIds: z.array(z.string()).optional(),
@@ -65,7 +68,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
     // Separate scalar fields from relation arrays
     const {
-      images, propertyTypeIds, equipmentTypeIds,
+      images, propertyTypeIds, propertyValues, equipmentTypeIds,
       functionalityTypeIds, nearbyTypeIds, legalPaperTypeIds,
       ownerId, ...scalarFields
     } = data
@@ -94,11 +97,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
 
     // Update properties if provided
-    if (propertyTypeIds !== undefined) {
+    if (propertyTypeIds !== undefined || propertyValues !== undefined) {
       await prisma.estateProperty.deleteMany({ where: { estateId: id } })
-      if (propertyTypeIds.length > 0) {
+      const typeIds = propertyTypeIds || Object.keys(propertyValues || {})
+      if (typeIds.length > 0) {
         await prisma.estateProperty.createMany({
-          data: propertyTypeIds.map((pid) => ({ estateId: id, propertyTypeId: pid, value: '' })),
+          data: typeIds.map((pid) => ({ estateId: id, propertyTypeId: pid, value: (propertyValues || {})[pid] || '' })),
         })
       }
     }

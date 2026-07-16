@@ -109,12 +109,15 @@ const estateSchema = z.object({
   videoUrl: z.string().optional().nullable(),
   surface: z.number().optional().nullable(),
   rooms: z.number().int().optional().nullable(),
+  bedrooms: z.number().int().optional().nullable(),
+  bathrooms: z.number().int().optional().nullable(),
   featured: z.boolean().optional().default(false),
   images: z.array(z.object({
     url: z.string(),
     isMain: z.boolean().optional().default(false),
   })).optional().default([]),
   propertyTypeIds: z.array(z.string()).optional().default([]),
+  propertyValues: z.record(z.string(), z.string()).optional().default({}),
   equipmentTypeIds: z.array(z.string()).optional().default([]),
   functionalityTypeIds: z.array(z.string()).optional().default([]),
   nearbyTypeIds: z.array(z.string()).optional().default([]),
@@ -152,6 +155,8 @@ export async function POST(req: NextRequest) {
         videoUrl: data.videoUrl || null,
         surface: data.surface || null,
         rooms: data.rooms || null,
+        bedrooms: data.bedrooms || null,
+        bathrooms: data.bathrooms || null,
         featured: data.featured,
         images: {
           create: data.images.map((img, i) => ({
@@ -161,7 +166,10 @@ export async function POST(req: NextRequest) {
           }))
         },
         properties: {
-          create: data.propertyTypeIds.map((id) => ({ propertyTypeId: id, value: "" }))
+          create: (data.propertyTypeIds.length > 0 ? data.propertyTypeIds : Object.keys(data.propertyValues)).map((id) => ({
+            propertyTypeId: id,
+            value: data.propertyValues[id] || '',
+          }))
         },
         equipments: {
           create: data.equipmentTypeIds.map((id) => ({ equipmentTypeId: id }))
