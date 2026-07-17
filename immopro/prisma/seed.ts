@@ -50,16 +50,20 @@ async function main() {
 
   // Property types
   const propertyTypes = [
-    { nameFr: 'Surface', nameAr: 'المساحة', nameEn: 'Surface', unit: 'm²' },
-    { nameFr: 'Nombre de pièces', nameAr: 'عدد الغرف', nameEn: 'Rooms', unit: null },
-    { nameFr: 'Chambres', nameAr: 'غرف النوم', nameEn: 'Bedrooms', unit: null },
-    { nameFr: 'Salles de bain', nameAr: 'الحمامات', nameEn: 'Bathrooms', unit: null },
-    { nameFr: 'Étage', nameAr: 'الطابق', nameEn: 'Floor', unit: null },
-    { nameFr: 'Nombre d\'étages', nameAr: 'عدد الطوابق', nameEn: 'Total Floors', unit: null },
-    { nameFr: 'Année de construction', nameAr: 'سنة البناء', nameEn: 'Year Built', unit: null },
+    { nameFr: 'Surface', nameAr: 'المساحة', nameEn: 'Surface', unit: 'm²', valueType: 'number' },
+    { nameFr: 'Nombre de pièces', nameAr: 'عدد الغرف', nameEn: 'Rooms', unit: null, valueType: 'number' },
+    { nameFr: 'Chambres', nameAr: 'غرف النوم', nameEn: 'Bedrooms', unit: null, valueType: 'number' },
+    { nameFr: 'Salles de bain', nameAr: 'الحمامات', nameEn: 'Bathrooms', unit: null, valueType: 'number' },
+    { nameFr: 'Étage', nameAr: 'الطابق', nameEn: 'Floor', unit: null, valueType: 'number' },
+    { nameFr: 'Nombre d\'étages', nameAr: 'عدد الطوابق', nameEn: 'Total Floors', unit: null, valueType: 'number' },
+    { nameFr: 'Année de construction', nameAr: 'سنة البناء', nameEn: 'Year Built', unit: null, valueType: 'date' },
   ]
   for (const pt of propertyTypes) {
-    await prisma.propertyType.create({ data: pt }).catch(() => {})
+    await prisma.propertyType.upsert({
+      where: { nameFr: pt.nameFr },
+      update: { valueType: pt.valueType },
+      create: pt,
+    })
   }
 
   // Equipment types

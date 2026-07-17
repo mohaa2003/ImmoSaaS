@@ -7,6 +7,7 @@ interface TypeItem {
   nameFr: string;
   nameAr?: string;
   nameEn?: string;
+  valueType?: string;
   estateCategories?: Array<{ id: string; categoryId: string; category: { id: string; nameFr: string } }>;
 }
 
@@ -194,6 +195,7 @@ function CategorySection({
   const [newName, setNewName] = useState('')
   const [saving, setSaving] = useState(false)
   const [movingId, setMovingId] = useState<string | null>(null)
+  const [newValueType, setNewValueType] = useState('text')
 
   const isPropertyCategory = category.slug === 'propriete-de-bien'
   const endpoint = getEndpointForCategory(category)
@@ -209,7 +211,7 @@ function CategorySection({
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nameFr: newName, nameAr: '', nameEn: '', categoryId: category.id }),
+      body: JSON.stringify({ nameFr: newName, nameAr: '', nameEn: '', categoryId: category.id, valueType: isPropertyCategory ? newValueType : undefined }),
     })
     if (res.ok) {
       const item = await res.json()
@@ -321,6 +323,17 @@ function CategorySection({
                 className="input-field flex-1 text-sm"
                 autoFocus
               />
+              {isPropertyCategory && (
+                <select
+                  value={newValueType}
+                  onChange={e => setNewValueType(e.target.value)}
+                  className="input-field w-32 text-sm"
+                >
+                  <option value="text">Texte</option>
+                  <option value="number">Nombre</option>
+                  <option value="date">Année</option>
+                </select>
+              )}
               <button type="submit" disabled={saving} className="p-2 rounded-lg bg-green-600 text-white hover:bg-green-700">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               </button>
@@ -336,6 +349,11 @@ function CategorySection({
                 <div key={item.id} className="border border-gray-200 rounded-lg p-3">
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-medium text-sm text-gray-900">{item.nameFr}</span>
+                    {item.valueType && item.valueType !== 'text' && (
+                      <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                        {item.valueType === 'number' ? 'Nombre' : 'Année'}
+                      </span>
+                    )}
                     <div className="flex items-center gap-1">
                       {movingId === item.id ? (
                         <select

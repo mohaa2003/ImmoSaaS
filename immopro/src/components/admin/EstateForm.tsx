@@ -7,7 +7,7 @@ import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect';
 
 interface Owner { id: string; name: string }
 interface Category { id: string; nameFr: string }
-interface PropType { id: string; nameFr: string; estateCategories?: Array<{ categoryId: string }> }
+interface PropType { id: string; nameFr: string; valueType?: string; estateCategories?: Array<{ categoryId: string }> }
 interface EquipType { id: string; nameFr: string }
 interface FuncType { id: string; nameFr: string }
 interface NearbyType { id: string; nameFr: string }
@@ -103,8 +103,8 @@ export default function EstateForm({
   };
 
   const filteredPropertyTypes = form.categoryId
-    ? propertyTypes.filter((pt) => !pt.estateCategories?.length || pt.estateCategories.some((ec) => ec.categoryId === form.categoryId))
-    : propertyTypes;
+    ? propertyTypes.filter((pt) => pt.estateCategories?.some((ec) => ec.categoryId === form.categoryId))
+    : [];
 
   const toggleProperty = (id: string) => {
     setPropertyValues((prev) => {
@@ -448,6 +448,12 @@ export default function EstateForm({
         {/* Propriétés de bien — with values */}
         <div className="bg-white rounded-xl border border-gray-100 p-6">
           <h2 className="font-semibold text-gray-900 mb-4">Propriétés de bien</h2>
+          {!form.categoryId && (
+            <p className="text-sm text-gray-400">Sélectionnez d'abord une catégorie pour afficher les propriétés</p>
+          )}
+          {form.categoryId && filteredPropertyTypes.length === 0 && (
+            <p className="text-sm text-gray-400">Aucune propriété configurée pour cette catégorie</p>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {filteredPropertyTypes.map((item) => {
               const selected = propertyValues[item.id] !== undefined;
@@ -466,11 +472,12 @@ export default function EstateForm({
                   </button>
                   {selected && (
                     <input
-                      type="text"
+                      type={item.valueType === 'number' ? 'number' : item.valueType === 'date' ? 'number' : 'text'}
                       value={propertyValues[item.id] || ''}
                       onChange={(e) => setPropertyValues((prev) => ({ ...prev, [item.id]: e.target.value }))}
                       className="flex-1 min-w-0 input-field text-sm"
-                      placeholder="Valeur..."
+                      placeholder={item.valueType === 'number' ? 'Ex: 3' : item.valueType === 'date' ? 'Ex: 2020' : 'Valeur...'}
+                      min={item.valueType === 'number' ? '0' : undefined}
                     />
                   )}
                 </div>

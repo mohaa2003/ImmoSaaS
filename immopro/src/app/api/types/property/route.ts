@@ -18,7 +18,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const { nameFr, nameAr, nameEn, categoryId, categoryIds } = await req.json()
+  const { nameFr, nameAr, nameEn, categoryId, categoryIds, valueType } = await req.json()
   if (!nameFr) return NextResponse.json({ error: 'nameFr requis' }, { status: 400 })
 
   const ids = categoryIds || (categoryId ? [categoryId] : [])
@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
       nameFr,
       nameAr: nameAr || '',
       nameEn: nameEn || '',
+      valueType: valueType || 'text',
       categoryId: categoryId || null,
       estateCategories: ids.length > 0 ? {
         create: ids.map((cid: string) => ({ categoryId: cid })),

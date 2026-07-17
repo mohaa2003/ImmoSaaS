@@ -242,12 +242,14 @@ model PropertyType {
   nameAr     String
   nameEn     String
   unit       String?
+  valueType  String                @default("text")
   categoryId String?
   category   TypeCategory?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt  DateTime              @default(now())
   properties EstateProperty[]
   estateCategories PropertyTypeCategory[]
 
+  @@unique([nameFr])
   @@map("property_types")
 }
 

@@ -10,7 +10,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect'
 
 interface Category { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null }
-interface TypeItem { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null; estateCategories?: Array<{ categoryId: string }> }
+interface TypeItem { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null; valueType?: string; estateCategories?: Array<{ categoryId: string }> }
 interface UploadedImage { url: string; publicId: string; width: number; height: number }
 
 const MAX_IMAGES = 10
@@ -82,8 +82,8 @@ export default function DeposerPage() {
   const update = (field: string, value: string) => setForm((prev) => ({ ...prev, [field]: value }))
 
   const filteredPropertyTypes = form.categoryId
-    ? propertyTypes.filter((pt) => !pt.estateCategories?.length || pt.estateCategories.some((ec) => ec.categoryId === form.categoryId))
-    : propertyTypes;
+    ? propertyTypes.filter((pt) => pt.estateCategories?.some((ec) => ec.categoryId === form.categoryId))
+    : [];
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
@@ -457,11 +457,12 @@ export default function DeposerPage() {
                           </button>
                           {selected && (
                             <input
-                              type="text"
+                              type={pt.valueType === 'number' ? 'number' : pt.valueType === 'date' ? 'number' : 'text'}
                               value={propertyValues[pt.id] || ''}
                               onChange={(e) => setPropertyValues((prev) => ({ ...prev, [pt.id]: e.target.value }))}
                               className="flex-1 min-w-0 px-2.5 py-1.5 text-sm border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                              placeholder="Valeur..."
+                              placeholder={pt.valueType === 'number' ? 'Ex: 3' : pt.valueType === 'date' ? 'Ex: 2020' : 'Valeur...'}
+                              min={pt.valueType === 'number' ? '0' : undefined}
                             />
                           )}
                         </div>
