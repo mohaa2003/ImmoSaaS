@@ -21,22 +21,28 @@ export async function POST(req: NextRequest) {
   const { nameFr, nameAr, nameEn, categoryId, categoryIds, valueType } = await req.json()
   if (!nameFr) return NextResponse.json({ error: 'nameFr requis' }, { status: 400 })
 
-  const ids = categoryIds || (categoryId ? [categoryId] : [])
-
-  const item = await prisma.propertyType.create({
-    data: {
-      nameFr,
-      nameAr: nameAr || '',
-      nameEn: nameEn || '',
-      valueType: valueType || 'text',
-      categoryId: categoryId || null,
-      estateCategories: ids.length > 0 ? {
-        create: ids.map((cid: string) => ({ categoryId: cid })),
-      } : undefined,
-    },
-    include: {
-      estateCategories: { include: { category: true } },
-    },
-  })
-  return NextResponse.json(item, { status: 201 })
+  try {
+    const item = await prisma.propertyType.create({
+      data: {
+        nameFr,
+        nameAr: nameAr || '',
+        nameEn: nameEn || '',
+        valueType: valueType || 'text',
+        categoryId: categoryId || null,
+        estateCategories: Array.isArray(categoryIds) && categoryIds.length > 0 ? {
+          create: categoryIds.map((cid: string) => ({ categoryId: cid })),
+        } : undefined,
+      },
+      include: {
+        estateCategories: { include: { category: true } },
+      },
+    })
+    return NextResponse.json(item, { status: 201 })
+  } catch (error: any) {
+    if (error?.code === 'P2002') {
+      return NextResponse.json({ error: 'Un attribut avec ce nom existe déjà' }, { status: 409 })
+    }
+    console.error('[POST /api/types/property]', error)
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })
+  }
 }
