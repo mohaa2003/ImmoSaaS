@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { generateSlug } from '@/lib/utils'
+import { generateSlug, convertToDa } from '@/lib/utils'
 import { z } from 'zod'
 
 const estateInclude = {
@@ -101,13 +101,14 @@ const estateSchema = z.object({
   ownerId: z.string().optional().nullable(),
   transaction: z.enum(['RENT', 'SALE']),
   status: z.enum(['AVAILABLE', 'RENTED', 'SOLD', 'UNAVAILABLE']).optional().default('AVAILABLE'),
-  price: z.number().positive('Le prix doit être positif'),
+  price: z.number().positive('Le prix doit être positif').optional().nullable(),
+  priceUnit: z.enum(['DA', 'M', 'MD']).optional().default('DA'),
   city: z.string().min(1, 'La ville est requise'),
   district: z.string().optional().nullable(),
   address: z.string().optional().default(''),
   locationUrl: z.string().url('Le lien Google Maps est requis').nullable().refine((v) => v !== null && v !== '', 'Le lien Google Maps est requis'),
   videoUrl: z.string().optional().nullable(),
-  surface: z.number().positive('La surface est requise'),
+  surface: z.number().positive('La superficie est requise'),
   featured: z.boolean().optional().default(false),
   images: z.array(z.object({
     url: z.string(),
@@ -144,7 +145,8 @@ export async function POST(req: NextRequest) {
         ownerId: data.ownerId || null,
         transaction: data.transaction,
         status: data.status,
-        price: data.price,
+        price: data.price != null ? convertToDa(data.price, data.priceUnit) : null,
+        priceUnit: data.priceUnit,
         city: data.city,
         district: data.district || null,
         address: data.address || '',

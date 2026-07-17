@@ -323,6 +323,55 @@ RBAC Rules:
 | Types page: full rewrite with dynamic categories, add/delete, move between categories, confirmation dialogs | `admin/types/page.tsx` | ✅ Rewritten |
 | Property values in deposer form (chip + text input) | `app/deposer/page.tsx` | ✅ Done |
 
+### PropertyType ↔ Estate Category Association + Inline Edit ✅
+| Task | File | Status |
+|------|------|--------|
+| `PropertyTypeCategory` join table (`@@unique([propertyTypeId, categoryId])`) | `prisma/schema.prisma` | ✅ Created |
+| `estateCategories` relation on PropertyType, `propertyTypeCategories` on Category | `prisma/schema.prisma` | ✅ Added |
+| Default PropertyTypeCategory associations seeded (Chambres→6 cats, Surface→all, etc.) | `prisma/seed.ts` | ✅ Seeded |
+| PropertyType GET includes `estateCategories` | `api/types/property/route.ts` | ✅ Added |
+| PropertyType POST accepts `categoryIds` | `api/types/property/route.ts` | ✅ Added |
+| PropertyType PATCH syncs `categoryIds` via deleteMany+createMany | `api/types/property/[id]/route.ts` | ✅ Added |
+| `@@unique([nameFr])` on PropertyType + seed deduplication | `prisma/schema.prisma`, `prisma/seed.ts` | ✅ Added |
+| `valueType` field (`text`/`number`/`date`) on PropertyType | `prisma/schema.prisma` | ✅ Added |
+| Admin form filters PropertyTypes by selected estate category | `components/admin/EstateForm.tsx` | ✅ Done |
+| Deposer form filters PropertyTypes by selected estate category | `app/deposer/page.tsx` | ✅ Done |
+| "Sélectionnez d'abord une catégorie" prompt when none selected | `EstateForm.tsx`, `app/deposer/page.tsx` | ✅ Added |
+| Category filtering escape hatch removed (previously showed unassigned types) | `components/admin/EstateForm.tsx` | ✅ Fixed |
+| Remove move option for PropertyType; keep edit/delete/category toggles only | `admin/types/page.tsx` | ✅ Done |
+| Fix "Ajouter un attribut" bug (API POST conflated categoryId with categoryIds) | `api/types/property/route.ts` | ✅ Fixed |
+| Error display on add form + P2002 Prisma error handling | `admin/types/page.tsx`, `api/types/property/route.ts` | ✅ Added |
+| Inline edit for PropertyType: name, valueType, estate category checkboxes | `admin/types/page.tsx` | ✅ Done |
+| Public estate detail: show property key-value grid (e.g. "Chambres: 3") | `app/estate/[slug]/page.tsx` | ✅ Done |
+| **FIX: categories GET includes `estateCategories` on properties (checkbox persistence)** | `api/types/categories/route.ts` | ✅ Fixed |
+
+### Superficie Label + "À négocier" + Price Units + Single Image Gallery ✅
+| Task | File | Status |
+|------|------|--------|
+| "Surface" → "Superficie" in all UI labels (FR) | `locales/fr/`, `EstateForm.tsx`, `estate/[slug]/page.tsx`, `admin/property-requests/page.tsx` | ✅ Done |
+| "Surface" → "Area" in seed PropertyType + English labels | `prisma/seed.ts`, `locales/en/` | ✅ Done |
+| `price` made nullable (`Decimal?`) in Estate model | `prisma/schema.prisma` | ✅ Done |
+| `priceUnit` field (`DA`/`M`/`MD`) added to Estate + PropertyRequest | `prisma/schema.prisma` | ✅ Added |
+| DB schema pushed (nullable price + priceUnit) | Neon DB | ✅ Pushed |
+| `convertToDa()` / `convertFromDa()` helpers | `lib/utils.ts` | ✅ Created |
+| `formatPrice()` updated: handles null → "À négocier", unit suffix | `lib/utils.ts` | ✅ Updated |
+| Estate POST schema: price optional + nullable, priceUnit enum | `api/estates/route.ts` | ✅ Updated |
+| Estate PATCH schema: price optional + nullable, priceUnit enum | `api/estates/[id]/route.ts` | ✅ Updated |
+| Estate POST/PATCH: convert price to DA before storing | `api/estates/route.ts`, `api/estates/[id]/route.ts` | ✅ Implemented |
+| Property requests POST: accept priceUnit | `api/property-requests/route.ts` | ✅ Added |
+| Property request → estate creation: pass priceUnit, nullable price | `api/property-requests/[id]/route.ts` | ✅ Updated |
+| Admin form: "À négocier" checkbox + price unit dropdown (DA/M/MD) | `components/admin/EstateForm.tsx` | ✅ Added |
+| Deposer form: "À négocier" checkbox + price unit dropdown | `app/deposer/page.tsx` | ✅ Added |
+| EstateCard: null price → "À négocier", unit display | `components/estate/EstateCard.tsx` | ✅ Updated |
+| Estate detail page: null price → "À négocier", unit display | `app/estate/[slug]/page.tsx` | ✅ Updated |
+| AdminEstatesClient: nullable price, unit display | `components/admin/AdminEstatesClient.tsx` | ✅ Updated |
+| Admin property-requests: nullable price + unit in fmt() | `admin/property-requests/page.tsx` | ✅ Updated |
+| Admin sales: nullable price in Estate interface | `admin/sales/page.tsx` | ✅ Updated |
+| Type interfaces: `price: number | null`, `priceUnit?: string` | `types/index.ts` | ✅ Added |
+| Serializations: null-safe price + priceUnit in admin pages | `admin/estates/page.tsx`, `admin/estates/[id]/edit/page.tsx` | ✅ Updated |
+| EstateGallery: single image spans full width (no 2-col grid) | `components/estate/EstateGallery.tsx` | ✅ Fixed |
+| i18n: FR "À négocier", EN "Negotiable", AR "قابل للتفاوض" in formatPrice | `lib/utils.ts` | ✅ Integrated |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)

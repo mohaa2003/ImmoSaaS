@@ -6,12 +6,40 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function formatPrice(price: number | string, locale = 'fr') {
+const PRICE_MULTIPLIERS: Record<string, number> = {
+  DA: 1,
+  M: 10000,
+  MD: 10000000,
+}
+
+export function convertToDa(value: number, unit: string): number {
+  return value * (PRICE_MULTIPLIERS[unit] || 1)
+}
+
+export function convertFromDa(daValue: number, unit: string): number {
+  const divisor = PRICE_MULTIPLIERS[unit] || 1
+  const result = daValue / divisor
+  return Math.round(result * 100) / 100
+}
+
+export function formatPrice(price: number | string | null | undefined, unit?: string | null, locale = 'fr') {
+  if (price === null || price === undefined || price === 0) {
+    if (locale === 'ar') return 'قابل للتفاوض'
+    if (locale === 'en') return 'Negotiable'
+    return 'À négocier'
+  }
   const num = typeof price === 'string' ? parseFloat(price) : price
-  return new Intl.NumberFormat('fr-DZ', {
+  if (isNaN(num) || num === 0) {
+    if (locale === 'ar') return 'قابل للتفاوض'
+    if (locale === 'en') return 'Negotiable'
+    return 'À négocier'
+  }
+  const formatted = new Intl.NumberFormat('fr-DZ', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(num) + ' DA'
+  }).format(num)
+  const unitLabel = unit === 'M' ? ' M centimes' : unit === 'MD' ? ' MD centimes' : ' DA'
+  return formatted + unitLabel
 }
 
 export function slugify(text: string): string {

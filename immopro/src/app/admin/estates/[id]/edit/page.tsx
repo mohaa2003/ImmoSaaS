@@ -30,7 +30,8 @@ export default async function EditEstatePage({ params }: { params: { id: string 
   // Serialize for client component
   const serialized = {
     ...estate,
-    price: Number(estate.price),
+    price: estate.price ? Number(estate.price) : null,
+    priceUnit: estate.priceUnit || 'DA',
     surface: estate.surface ? Number(estate.surface) : null,
     createdAt: estate.createdAt.toISOString(),
     updatedAt: estate.updatedAt.toISOString(),

@@ -171,7 +171,8 @@ model Estate {
   owner            Owner?          @relation(fields: [ownerId], references: [id])
   transaction      TransactionType
   status           EstateStatus    @default(AVAILABLE)
-  price            Decimal         @db.Decimal(12, 2)
+  price            Decimal?        @db.Decimal(12, 2)
+  priceUnit        String?         @default("DA")
   city             String
   district         String?
   address          String?
@@ -486,6 +487,7 @@ model PropertyRequest {
   categoryId    String?
   transaction   TransactionType
   price         Decimal?              @db.Decimal(12, 2)
+  priceUnit     String?               @default("DA")
   city          String
   district      String?
   address       String?

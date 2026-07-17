@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { convertToDa } from '@/lib/utils'
 import { z } from 'zod'
 
 const fullInclude = {
@@ -36,7 +37,8 @@ const updateSchema = z.object({
   ownerId: z.string().nullable().optional(),
   transaction: z.enum(['RENT', 'SALE']).optional(),
   status: z.enum(['AVAILABLE', 'RENTED', 'SOLD', 'UNAVAILABLE']).optional(),
-  price: z.number().positive().optional(),
+  price: z.number().positive().optional().nullable(),
+  priceUnit: z.enum(['DA', 'M', 'MD']).optional(),
   city: z.string().optional(),
   district: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
@@ -74,6 +76,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const updateData: Record<string, unknown> = { ...scalarFields }
     // Fix empty ownerId → null
     updateData.ownerId = (ownerId === '' || ownerId === undefined) ? null : ownerId
+
+    // Convert price to DA if provided with a unit
+    if (updateData.price != null && updateData.priceUnit) {
+      updateData.price = convertToDa(updateData.price as number, updateData.priceUnit as string)
+    }
 
     // Update scalar fields
     await prisma.estate.update({ where: { id }, data: updateData })

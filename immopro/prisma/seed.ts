@@ -50,7 +50,7 @@ async function main() {
 
   // Property types
   const propertyTypes = [
-    { nameFr: 'Surface', nameAr: 'المساحة', nameEn: 'Surface', unit: 'm²', valueType: 'number' },
+    { nameFr: 'Superficie', nameAr: 'المساحة', nameEn: 'Area', unit: 'm²', valueType: 'number' },
     { nameFr: 'Nombre de pièces', nameAr: 'عدد الغرف', nameEn: 'Rooms', unit: null, valueType: 'number' },
     { nameFr: 'Chambres', nameAr: 'غرف النوم', nameEn: 'Bedrooms', unit: null, valueType: 'number' },
     { nameFr: 'Salles de bain', nameAr: 'الحمامات', nameEn: 'Bathrooms', unit: null, valueType: 'number' },
@@ -199,7 +199,7 @@ async function main() {
   const bureauCat = await prisma.category.findUnique({ where: { slug: 'bureau' } })
   const terrainCat = await prisma.category.findUnique({ where: { slug: 'terrain' } })
 
-  const surfaceType = await prisma.propertyType.findFirst({ where: { nameEn: 'Surface' } })
+    const surfaceType = await prisma.propertyType.findFirst({ where: { nameEn: 'Area' } })
   const roomsType = await prisma.propertyType.findFirst({ where: { nameEn: 'Rooms' } })
   const bedroomsType = await prisma.propertyType.findFirst({ where: { nameEn: 'Bedrooms' } })
   const bathroomsType = await prisma.propertyType.findFirst({ where: { nameEn: 'Bathrooms' } })

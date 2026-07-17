@@ -8,14 +8,14 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
     const {
-      title, categoryId, transaction, price, city, district, address,
+      title, categoryId, transaction, price, priceUnit, city, district, address,
       surface, description, locationUrl,
       ownerName, ownerPhone, ownerWhatsapp, ownerEmail,
       data,
     } = body
 
     if (!title || !transaction || !city || !ownerName || !ownerPhone || !description || description.trim().length < 20 || !surface || !locationUrl) {
-      return NextResponse.json({ error: 'Champs requis manquants (description min. 20 caractères, surface, lien Google Maps)' }, { status: 400 })
+      return NextResponse.json({ error: 'Champs requis manquants (description min. 20 caractères, superficie, lien Google Maps)' }, { status: 400 })
     }
 
     const request = await prisma.propertyRequest.create({
@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
         categoryId: categoryId || null,
         transaction,
         price: price ? Number(price) : null,
+        priceUnit: priceUnit || 'DA',
         city,
         district: district || null,
         address: address || null,

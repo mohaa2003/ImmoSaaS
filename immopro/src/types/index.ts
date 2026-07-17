@@ -12,7 +12,8 @@ export interface EstateWithRelations {
   slug: string
   transaction: 'RENT' | 'SALE'
   status: 'AVAILABLE' | 'RENTED' | 'SOLD' | 'RESERVED' | 'UNAVAILABLE'
-  price: number | string
+  price: number | string | null
+  priceUnit?: string | null
   city: string
   district?: string | null
   address?: string | null
@@ -110,7 +111,8 @@ export interface EstateCard {
   slug: string
   transaction: 'RENT' | 'SALE'
   status: string
-  price: number | string
+  price: number | string | null
+  priceUnit?: string | null
   city: string
   district?: string | null
   surface?: number | string | null

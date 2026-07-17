@@ -22,6 +22,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function EstateCard({ estate, compact = false }: EstateCardProps) {
   const t = useTranslations('estate')
+  const tc = useTranslations('common')
   const locale = useLocale()
 
   const getField = (field: string): string => {
@@ -128,9 +129,9 @@ export default function EstateCard({ estate, compact = false }: EstateCardProps)
           <div className="mt-auto flex items-end justify-between">
             <div>
               <span className="font-display text-xl font-bold text-brand-700">
-                {formatPrice(estate.price)}
+                {formatPrice(estate.price, estate.priceUnit, locale)}
               </span>
-              {isRent && (
+              {isRent && estate.price != null && (estate.price as number) > 0 && (
                 <span className="text-neutral-400 text-sm ml-1">/{t('month')}</span>
               )}
             </div>

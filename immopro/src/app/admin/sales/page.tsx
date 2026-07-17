@@ -19,7 +19,7 @@ interface Sale {
 interface Estate {
   id: string;
   titleFr: string;
-  price: number;
+  price: number | null;
   city: string;
 }
 
@@ -62,7 +62,7 @@ export default function AdminSalesPage() {
   // Auto-fill sale price from estate
   const handleEstateChange = (id: string) => {
     const estate = estates.find((e) => e.id === id);
-    setForm((f) => ({ ...f, estateId: id, salePrice: estate ? String(estate.price) : f.salePrice }));
+    setForm((f) => ({ ...f, estateId: id, salePrice: estate?.price ? String(estate.price) : f.salePrice }));
   };
 
   // Calculate commission when rate or price changes

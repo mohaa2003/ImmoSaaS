@@ -9,6 +9,7 @@ interface PropertyRequest {
   title: string
   transaction: string
   price: number | null
+  priceUnit: string | null
   city: string
   district: string | null
   address: string | null
@@ -89,7 +90,12 @@ export default function AdminPropertyRequestsPage() {
     }
   }
 
-  const fmt = (n: number | null) => n ? n.toLocaleString('fr-DZ') : '—'
+  const fmt = (n: number | null, unit?: string | null) => {
+    if (n == null) return 'À négocier'
+    const formatted = n.toLocaleString('fr-DZ')
+    const suffix = unit === 'M' ? ' M centimes' : unit === 'MD' ? ' MD centimes' : ' DA'
+    return formatted + suffix
+  }
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
@@ -149,7 +155,7 @@ export default function AdminPropertyRequestsPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <DollarSign className="w-3.5 h-3.5 text-gray-400" />
-                    {r.transaction === 'SALE' ? 'Vente' : 'Location'} — {fmt(r.price)} DA
+                    {r.transaction === 'SALE' ? 'Vente' : 'Location'} — {fmt(r.price, r.priceUnit)}
                   </div>
                 </div>
                 <p className="text-xs text-gray-400 mt-3">
@@ -184,10 +190,10 @@ export default function AdminPropertyRequestsPage() {
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div><span className="text-gray-500">Type :</span> {detail.transaction === 'SALE' ? 'Vente' : 'Location'}</div>
-                <div><span className="text-gray-500">Prix :</span> {fmt(detail.price)} DA</div>
+                <div><span className="text-gray-500">Prix :</span> {fmt(detail.price, detail.priceUnit)}</div>
                 <div><span className="text-gray-500">Ville :</span> {detail.city}</div>
                 {detail.district && <div><span className="text-gray-500">Quartier :</span> {detail.district}</div>}
-                {detail.surface && <div><span className="text-gray-500">Surface :</span> {detail.surface} m²</div>}
+                {detail.surface && <div><span className="text-gray-500">Superficie :</span> {detail.surface} m²</div>}
                 {detail.rooms && <div><span className="text-gray-500">Pièces :</span> {detail.rooms}</div>}
                 {detail.bedrooms && <div><span className="text-gray-500">Chambres :</span> {detail.bedrooms}</div>}
                 {detail.bathrooms && <div><span className="text-gray-500">SdB :</span> {detail.bathrooms}</div>}

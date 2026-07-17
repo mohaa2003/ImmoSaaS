@@ -20,7 +20,8 @@ export default async function AdminEstatesPage() {
   // Serialize Decimal fields to plain numbers for Client Component
   const estates = rawEstates.map((e) => ({
     ...e,
-    price: Number(e.price),
+    price: e.price ? Number(e.price) : null,
+    priceUnit: e.priceUnit || 'DA',
     surface: e.surface ? Number(e.surface) : null,
     latitude: e.latitude ? Number(e.latitude) : null,
     longitude: e.longitude ? Number(e.longitude) : null,

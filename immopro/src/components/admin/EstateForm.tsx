@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Upload, X, Plus, Loader2, Building2 } from 'lucide-react';
+import { convertToDa } from '@/lib/utils';
 import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect';
 
 interface Owner { id: string; name: string }
@@ -48,6 +49,8 @@ export default function EstateForm({
     transaction: (estate?.transaction as string) || 'SALE',
     status: (estate?.status as string) || 'AVAILABLE',
     price: String((estate?.price as number) || ''),
+    priceUnit: (estate?.priceUnit as string) || 'DA',
+    negotiatePrice: !estate?.price,
     city: (estate?.city as string) || '',
     district: (estate?.district as string) || '',
     address: (estate?.address as string) || '',
@@ -124,7 +127,8 @@ export default function EstateForm({
 
     const payload = {
       ...form,
-      price: parseFloat(form.price),
+      price: form.negotiatePrice ? null : (form.price ? convertToDa(parseFloat(form.price), form.priceUnit) : null),
+      priceUnit: form.priceUnit,
       surface: form.surface ? parseFloat(form.surface) : undefined,
       images,
       propertyTypeIds: Object.keys(propertyValues),
@@ -317,20 +321,42 @@ export default function EstateForm({
         <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
           <h2 className="font-semibold text-gray-900">Prix & Localisation</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Prix (DZD) *</label>
-              <input
-                type="number"
-                value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })}
-                required
-                min="0"
-                className="input-field"
-                placeholder="ex: 15000000"
-              />
+            <div className="md:col-span-2">
+              <div className="flex items-center gap-3 mb-2">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.negotiatePrice}
+                    onChange={(e) => setForm({ ...form, negotiatePrice: e.target.checked, price: e.target.checked ? '' : form.price })}
+                    className="w-4 h-4 accent-green-600"
+                  />
+                  <span className="text-sm text-gray-700">À négocier</span>
+                </label>
+              </div>
+              {!form.negotiatePrice && (
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    value={form.price}
+                    onChange={(e) => setForm({ ...form, price: e.target.value })}
+                    min="0"
+                    className="input-field flex-1"
+                    placeholder="ex: 2500"
+                  />
+                  <select
+                    value={form.priceUnit}
+                    onChange={(e) => setForm({ ...form, priceUnit: e.target.value })}
+                    className="input-field w-44"
+                  >
+                    <option value="DA">DA (Dinars)</option>
+                    <option value="M">M centimes</option>
+                    <option value="MD">MD centimes</option>
+                  </select>
+                </div>
+              )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Surface (m²) *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Superficie (m²) *</label>
               <input
                 type="number"
                 value={form.surface}

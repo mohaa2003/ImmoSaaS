@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect'
+import { convertToDa } from '@/lib/utils'
 
 interface Category { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null }
 interface TypeItem { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null; valueType?: string; estateCategories?: Array<{ categoryId: string }> }
@@ -37,6 +38,8 @@ export default function DeposerPage() {
     categoryId: '',
     transaction: 'SALE',
     price: '',
+    priceUnit: 'DA',
+    negotiatePrice: false,
     city: '',
     district: '',
     address: '',
@@ -158,7 +161,8 @@ export default function DeposerPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
-          price: form.price ? Number(form.price) : undefined,
+          price: form.negotiatePrice ? undefined : (form.price ? convertToDa(Number(form.price), form.priceUnit) : undefined),
+          priceUnit: form.priceUnit,
           surface: form.surface ? Number(form.surface) : undefined,
           data: {
             images,
@@ -303,14 +307,38 @@ export default function DeposerPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">{t('priceLabel')}</label>
-                  <input
-                    type="number"
-                    value={form.price}
-                    onChange={(e) => update('price', e.target.value)}
-                    className="input-field"
-                    placeholder="ex: 8500000"
-                    min="0"
-                  />
+                  <div className="flex items-center gap-2 mb-2">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.negotiatePrice}
+                        onChange={(e) => setForm({ ...form, negotiatePrice: e.target.checked, price: e.target.checked ? '' : form.price })}
+                        className="w-4 h-4 accent-green-600"
+                      />
+                      <span className="text-sm text-neutral-600">{locale === 'ar' ? 'قابل للتفاوض' : locale === 'en' ? 'Negotiable' : 'À négocier'}</span>
+                    </label>
+                  </div>
+                  {!form.negotiatePrice && (
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        value={form.price}
+                        onChange={(e) => update('price', e.target.value)}
+                        className="input-field flex-1"
+                        placeholder="ex: 2500"
+                        min="0"
+                      />
+                      <select
+                        value={form.priceUnit}
+                        onChange={(e) => update('priceUnit', e.target.value)}
+                        className="input-field w-40"
+                      >
+                        <option value="DA">DA (Dinars)</option>
+                        <option value="M">M centimes</option>
+                        <option value="MD">MD centimes</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">{t('surfaceLabel')} *</label>

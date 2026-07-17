@@ -16,7 +16,8 @@ interface Estate {
   titleEn?: string;
   slug: string;
   city: string;
-  price: number;
+  price: number | null;
+  priceUnit?: string | null;
   transaction: string;
   status: string;
   featured: boolean;
@@ -186,7 +187,7 @@ export default function AdminEstatesClient({ estates, categories }: Props) {
                   </td>
                   <td className="px-4 py-3">
                     <span className="text-sm font-medium text-gray-900">
-                      {formatPrice(estate.price)}
+                      {formatPrice(estate.price, estate.priceUnit)}
                     </span>
                   </td>
                   <td className="px-4 py-3">

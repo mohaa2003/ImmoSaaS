@@ -109,8 +109,8 @@ export default async function EstateDetailPage({ params }: Props) {
                   <span className="text-sm">{[estate.district, estate.city].filter(Boolean).join(', ')}</span>
                 </div>
                 <div className="mt-4">
-                  <span className="text-3xl font-bold text-green-700">{formatPrice(Number(estate.price))}</span>
-                  {estate.transaction === 'RENT' && <span className="text-gray-400 text-sm ml-1">/mois</span>}
+                  <span className="text-3xl font-bold text-green-700">{formatPrice(Number(estate.price), estate.priceUnit, locale)}</span>
+                  {estate.transaction === 'RENT' && estate.price != null && <span className="text-gray-400 text-sm ml-1">/mois</span>}
                 </div>
               </div>
 
@@ -120,7 +120,7 @@ export default async function EstateDetailPage({ params }: Props) {
                   <div className="bg-gray-50 rounded-xl p-4 text-center">
                     <Maximize2 className="w-5 h-5 text-green-600 mx-auto mb-1" />
                     <p className="text-lg font-bold text-gray-900">{Number(estate.surface)} m²</p>
-                    <p className="text-xs text-gray-500">Surface</p>
+                    <p className="text-xs text-gray-500">Superficie</p>
                   </div>
                 )}
                 {estate.rooms && (
@@ -292,7 +292,8 @@ export default async function EstateDetailPage({ params }: Props) {
                     key={s.id}
                     estate={{
                       ...s,
-                      price: Number(s.price),
+                      price: s.price ? Number(s.price) : null,
+                      priceUnit: s.priceUnit || 'DA',
                       surface: s.surface ? Number(s.surface) : null,
                       createdAt: s.createdAt.toISOString(),
                       updatedAt: s.updatedAt.toISOString(),
