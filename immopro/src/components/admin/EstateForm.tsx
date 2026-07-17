@@ -7,7 +7,7 @@ import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect';
 
 interface Owner { id: string; name: string }
 interface Category { id: string; nameFr: string }
-interface PropType { id: string; nameFr: string }
+interface PropType { id: string; nameFr: string; estateCategories?: Array<{ categoryId: string }> }
 interface EquipType { id: string; nameFr: string }
 interface FuncType { id: string; nameFr: string }
 interface NearbyType { id: string; nameFr: string }
@@ -54,9 +54,6 @@ export default function EstateForm({
     locationUrl: (estate?.locationUrl as string) || '',
     videoUrl: (estate?.videoUrl as string) || '',
     surface: String((estate?.surface as number) || ''),
-    rooms: String((estate?.rooms as number) || ''),
-    bedrooms: String((estate?.bedrooms as number) || ''),
-    bathrooms: String((estate?.bathrooms as number) || ''),
     featured: (estate?.featured as boolean) || false,
   });
 
@@ -105,6 +102,10 @@ export default function EstateForm({
     setList((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
   };
 
+  const filteredPropertyTypes = form.categoryId
+    ? propertyTypes.filter((pt) => !pt.estateCategories?.length || pt.estateCategories.some((ec) => ec.categoryId === form.categoryId))
+    : propertyTypes;
+
   const toggleProperty = (id: string) => {
     setPropertyValues((prev) => {
       if (prev[id] !== undefined) {
@@ -125,9 +126,6 @@ export default function EstateForm({
       ...form,
       price: parseFloat(form.price),
       surface: form.surface ? parseFloat(form.surface) : undefined,
-      rooms: form.rooms ? parseInt(form.rooms) : undefined,
-      bedrooms: form.bedrooms ? parseInt(form.bedrooms) : undefined,
-      bathrooms: form.bathrooms ? parseInt(form.bathrooms) : undefined,
       images,
       propertyTypeIds: Object.keys(propertyValues),
       propertyValues,
@@ -212,10 +210,12 @@ export default function EstateForm({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description (Français)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Description (Français) * <span className="text-gray-400 text-xs">(min. 20 caractères)</span></label>
             <textarea
               value={form.descriptionFr}
               onChange={(e) => setForm({ ...form, descriptionFr: e.target.value })}
+              required
+              minLength={20}
               rows={4}
               className="input-field resize-none"
               placeholder="Description détaillée du bien..."
@@ -330,47 +330,15 @@ export default function EstateForm({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Surface (m²)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Surface (m²) *</label>
               <input
                 type="number"
                 value={form.surface}
                 onChange={(e) => setForm({ ...form, surface: e.target.value })}
+                required
                 min="0"
                 className="input-field"
                 placeholder="ex: 85"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Nombre de pièces</label>
-              <input
-                type="number"
-                value={form.rooms}
-                onChange={(e) => setForm({ ...form, rooms: e.target.value })}
-                min="0"
-                className="input-field"
-                placeholder="ex: 3"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Chambres</label>
-              <input
-                type="number"
-                value={form.bedrooms}
-                onChange={(e) => setForm({ ...form, bedrooms: e.target.value })}
-                min="0"
-                className="input-field"
-                placeholder="ex: 2"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Salles de bain</label>
-              <input
-                type="number"
-                value={form.bathrooms}
-                onChange={(e) => setForm({ ...form, bathrooms: e.target.value })}
-                min="0"
-                className="input-field"
-                placeholder="ex: 1"
               />
             </div>
             <div className="md:col-span-3">
@@ -393,11 +361,12 @@ export default function EstateForm({
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Lien Google Maps (optionnel)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Lien Google Maps *</label>
               <input
                 type="url"
                 value={form.locationUrl}
                 onChange={(e) => setForm({ ...form, locationUrl: e.target.value })}
+                required
                 className="input-field"
                 placeholder="https://maps.google.com/?q=..."
               />
@@ -480,7 +449,7 @@ export default function EstateForm({
         <div className="bg-white rounded-xl border border-gray-100 p-6">
           <h2 className="font-semibold text-gray-900 mb-4">Propriétés de bien</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {propertyTypes.map((item) => {
+            {filteredPropertyTypes.map((item) => {
               const selected = propertyValues[item.id] !== undefined;
               return (
                 <div key={item.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${selected ? 'bg-green-50 border-green-300' : 'bg-white border-gray-200'}`}>

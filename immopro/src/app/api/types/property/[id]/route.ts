@@ -8,13 +8,34 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await req.json()
-  const item = await (prisma.propertyType as any).update({ where: { id: params.id }, data: body })
-  return NextResponse.json(item)
+  const { categoryIds, ...rest } = body
+
+  // Update scalar fields
+  const item = await prisma.propertyType.update({ where: { id: params.id }, data: rest })
+
+  // Sync category associations if provided
+  if (categoryIds !== undefined) {
+    await prisma.propertyTypeCategory.deleteMany({ where: { propertyTypeId: params.id } })
+    if (categoryIds.length > 0) {
+      await prisma.propertyTypeCategory.createMany({
+        data: categoryIds.map((cid: string) => ({ propertyTypeId: params.id, categoryId: cid })),
+      })
+    }
+  }
+
+  // Return with associations
+  const result = await prisma.propertyType.findUnique({
+    where: { id: params.id },
+    include: {
+      estateCategories: { include: { category: true } },
+    },
+  })
+  return NextResponse.json(result)
 }
 
 export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  await (prisma.propertyType as any).delete({ where: { id: params.id } })
+  await prisma.propertyType.delete({ where: { id: params.id } })
   return NextResponse.json({ success: true })
 }

@@ -10,7 +10,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect'
 
 interface Category { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null }
-interface TypeItem { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null }
+interface TypeItem { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null; estateCategories?: Array<{ categoryId: string }> }
 interface UploadedImage { url: string; publicId: string; width: number; height: number }
 
 const MAX_IMAGES = 10
@@ -42,9 +42,6 @@ export default function DeposerPage() {
     address: '',
     locationUrl: '',
     surface: '',
-    rooms: '',
-    bedrooms: '',
-    bathrooms: '',
     description: '',
     videoUrl: '',
     ownerName: '',
@@ -83,6 +80,10 @@ export default function DeposerPage() {
   }, [])
 
   const update = (field: string, value: string) => setForm((prev) => ({ ...prev, [field]: value }))
+
+  const filteredPropertyTypes = form.categoryId
+    ? propertyTypes.filter((pt) => !pt.estateCategories?.length || pt.estateCategories.some((ec) => ec.categoryId === form.categoryId))
+    : propertyTypes;
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
@@ -141,7 +142,7 @@ export default function DeposerPage() {
     })
   }
 
-  const step1Valid = form.title.trim() && form.city.trim() && form.transaction
+  const step1Valid = form.title.trim() && form.city.trim() && form.transaction && form.description.trim().length >= 20 && form.surface.trim() && form.locationUrl.trim()
   const step2Valid = true
   const step3Valid = form.ownerName.trim() && form.ownerPhone.trim()
   const canProceed = step === 1 ? step1Valid : step === 2 ? step2Valid : step3Valid
@@ -159,9 +160,6 @@ export default function DeposerPage() {
           ...form,
           price: form.price ? Number(form.price) : undefined,
           surface: form.surface ? Number(form.surface) : undefined,
-          rooms: form.rooms ? Number(form.rooms) : undefined,
-          bedrooms: form.bedrooms ? Number(form.bedrooms) : undefined,
-          bathrooms: form.bathrooms ? Number(form.bathrooms) : undefined,
           data: {
             images,
             videoUrl: form.videoUrl || null,
@@ -315,7 +313,7 @@ export default function DeposerPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">{t('surfaceLabel')}</label>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">{t('surfaceLabel')} *</label>
                   <input
                     type="number"
                     value={form.surface}
@@ -323,22 +321,8 @@ export default function DeposerPage() {
                     className="input-field"
                     placeholder="ex: 120"
                     min="0"
+                    required
                   />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">{t('roomsLabel')}</label>
-                  <input type="number" value={form.rooms} onChange={(e) => update('rooms', e.target.value)} className="input-field" min="0" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">{t('bedroomsLabel')}</label>
-                  <input type="number" value={form.bedrooms} onChange={(e) => update('bedrooms', e.target.value)} className="input-field" min="0" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">{t('bathroomsLabel')}</label>
-                  <input type="number" value={form.bathrooms} onChange={(e) => update('bathrooms', e.target.value)} className="input-field" min="0" />
                 </div>
               </div>
 
@@ -361,24 +345,27 @@ export default function DeposerPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">{t('locationUrlLabel')}</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">{t('locationUrlLabel')} *</label>
                 <input
                   type="url"
                   value={form.locationUrl}
                   onChange={(e) => update('locationUrl', e.target.value)}
                   className="input-field"
                   placeholder={t('locationUrlPlaceholder')}
+                  required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">{t('descriptionLabel')}</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">{t('descriptionLabel')} * <span className="text-neutral-400 text-xs">(min. 20 caractères)</span></label>
                 <textarea
                   value={form.description}
                   onChange={(e) => update('description', e.target.value)}
                   rows={4}
                   className="input-field resize-none"
                   placeholder={t('descriptionPlaceholder')}
+                  required
+                  minLength={20}
                 />
               </div>
             </div>
@@ -449,11 +436,11 @@ export default function DeposerPage() {
                 <p className="text-xs text-neutral-400 mt-1">{t('videoUrlHint')}</p>
               </div>
 
-              {propertyTypes.length > 0 && (
+              {filteredPropertyTypes.length > 0 && (
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-2">{t('propertyTypesLabel')}</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {propertyTypes.map((pt) => {
+                    {filteredPropertyTypes.map((pt) => {
                       const selected = propertyValues[pt.id] !== undefined
                       return (
                         <div key={pt.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${selected ? 'bg-brand-50 border-brand-300' : 'bg-white border-neutral-200'}`}>

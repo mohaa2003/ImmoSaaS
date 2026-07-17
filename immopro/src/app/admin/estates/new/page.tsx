@@ -6,7 +6,7 @@ export default async function NewEstatePage() {
     await Promise.all([
       prisma.owner.findMany({ orderBy: { name: 'asc' } }),
       prisma.category.findMany({ orderBy: { order: 'asc' } }),
-      prisma.propertyType.findMany({ orderBy: { nameFr: 'asc' } }),
+      prisma.propertyType.findMany({ orderBy: { nameFr: 'asc' }, include: { estateCategories: true } }),
       prisma.equipmentType.findMany({ orderBy: { nameFr: 'asc' } }),
       prisma.functionalityType.findMany({ orderBy: { nameFr: 'asc' } }),
       prisma.nearbyType.findMany({ orderBy: { nameFr: 'asc' } }),

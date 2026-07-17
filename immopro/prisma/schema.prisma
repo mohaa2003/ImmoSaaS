@@ -120,6 +120,7 @@ model Category {
   updatedAt   DateTime  @updatedAt
   estates     Estate[]
   propertyRequests PropertyRequest[]
+  propertyTypeCategories PropertyTypeCategory[]
 
   @@map("categories")
 }
@@ -236,15 +237,16 @@ model TypeCategory {
 }
 
 model PropertyType {
-  id         String           @id @default(cuid())
+  id         String                @id @default(cuid())
   nameFr     String
   nameAr     String
   nameEn     String
   unit       String?
   categoryId String?
-  category   TypeCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  createdAt  DateTime         @default(now())
+  category   TypeCategory?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt  DateTime              @default(now())
   properties EstateProperty[]
+  estateCategories PropertyTypeCategory[]
 
   @@map("property_types")
 }
@@ -258,6 +260,17 @@ model EstateProperty {
   value          String       @default("")
 
   @@map("estate_properties")
+}
+
+model PropertyTypeCategory {
+  id             String       @id @default(cuid())
+  propertyTypeId String
+  propertyType   PropertyType @relation(fields: [propertyTypeId], references: [id], onDelete: Cascade)
+  categoryId     String
+  category       Category     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyTypeId, categoryId])
+  @@map("property_type_categories")
 }
 
 model EquipmentType {

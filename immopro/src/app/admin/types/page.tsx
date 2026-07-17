@@ -1,12 +1,13 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, AlertTriangle, ArrowRightLeft } from 'lucide-react';
+import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, ArrowRightLeft } from 'lucide-react';
 
 interface TypeItem {
   id: string;
   nameFr: string;
   nameAr?: string;
   nameEn?: string;
+  estateCategories?: Array<{ id: string; categoryId: string; category: { id: string; nameFr: string } }>;
 }
 
 interface TypeCategory {
@@ -22,6 +23,12 @@ interface TypeCategory {
   functionalityTypes?: TypeItem[];
   nearbyTypes?: TypeItem[];
   legalPaperTypes?: TypeItem[];
+}
+
+interface EstateCategory {
+  id: string;
+  nameFr: string;
+  slug: string;
 }
 
 const SECTION_KEY_MAP: Record<string, string> = {
@@ -55,7 +62,6 @@ function getItemsForCategory(cat: TypeCategory): TypeItem[] {
 function getEndpointForCategory(cat: TypeCategory): string {
   const key = SECTION_KEY_MAP[cat.slug]
   if (key && ENDPOINT_MAP[key]) return ENDPOINT_MAP[key]
-  // For custom categories, use the first available endpoint that has items
   if (cat.properties?.length) return ENDPOINT_MAP.properties
   if (cat.equipmentTypes?.length) return ENDPOINT_MAP.equipmentTypes
   if (cat.functionalityTypes?.length) return ENDPOINT_MAP.functionalityTypes
@@ -66,17 +72,21 @@ function getEndpointForCategory(cat: TypeCategory): string {
 
 export default function AdminTypesPage() {
   const [categories, setCategories] = useState<TypeCategory[]>([])
+  const [estateCategories, setEstateCategories] = useState<EstateCategory[]>([])
   const [loading, setLoading] = useState(true)
-  const [expandedId, setExpandedId] = useState<string | null>(null)
   const [showAddCategory, setShowAddCategory] = useState(false)
   const [newCatName, setNewCatName] = useState('')
   const [savingCat, setSavingCat] = useState(false)
 
   const fetchCategories = useCallback(async () => {
-    const res = await fetch('/api/types/categories')
-    if (res.ok) {
-      const data = await res.json()
-      setCategories(data)
+    const [res, ecRes] = await Promise.all([
+      fetch('/api/types/categories'),
+      fetch('/api/categories'),
+    ])
+    if (res.ok) setCategories(await res.json())
+    if (ecRes.ok) {
+      const ecData = await ecRes.json()
+      setEstateCategories(Array.isArray(ecData) ? ecData : [])
     }
     setLoading(false)
   }, [])
@@ -151,6 +161,7 @@ export default function AdminTypesPage() {
               key={cat.id}
               category={cat}
               categories={categories}
+              estateCategories={estateCategories}
               onRefresh={fetchCategories}
               onDeleteCategory={handleDeleteCategory}
             />
@@ -167,11 +178,13 @@ export default function AdminTypesPage() {
 function CategorySection({
   category,
   categories,
+  estateCategories,
   onRefresh,
   onDeleteCategory,
 }: {
   category: TypeCategory;
   categories: TypeCategory[];
+  estateCategories: EstateCategory[];
   onRefresh: () => void;
   onDeleteCategory: (cat: TypeCategory) => void;
 }) {
@@ -182,11 +195,12 @@ function CategorySection({
   const [saving, setSaving] = useState(false)
   const [movingId, setMovingId] = useState<string | null>(null)
 
+  const isPropertyCategory = category.slug === 'propriete-de-bien'
+  const endpoint = getEndpointForCategory(category)
+
   useEffect(() => {
     setItems(getItemsForCategory(category))
   }, [category])
-
-  const endpoint = getEndpointForCategory(category)
 
   const handleAddItem = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -222,7 +236,6 @@ function CategorySection({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ categoryId: targetCategoryId }),
     })
-    // If moving to a different endpoint, delete from current and create in target
     if (targetEndpoint !== endpoint) {
       const item = items.find(i => i.id === itemId)
       if (item) {
@@ -241,6 +254,25 @@ function CategorySection({
     }
     setMovingId(null)
     onRefresh()
+  }
+
+  const handleToggleCategory = async (itemId: string, estateCatId: string) => {
+    const item = items.find(i => i.id === itemId)
+    if (!item) return
+    const currentCatIds = (item.estateCategories || []).map(ec => ec.categoryId)
+    const newCatIds = currentCatIds.includes(estateCatId)
+      ? currentCatIds.filter(id => id !== estateCatId)
+      : [...currentCatIds, estateCatId]
+
+    const res = await fetch(`${endpoint}/${itemId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ categoryIds: newCatIds }),
+    })
+    if (res.ok) {
+      const updated = await res.json()
+      setItems(prev => prev.map(i => i.id === itemId ? updated : i))
+    }
   }
 
   return (
@@ -269,7 +301,6 @@ function CategorySection({
 
       {expanded && (
         <div className="border-t border-gray-100 p-4 space-y-3">
-          {/* Add form */}
           <div className="flex items-center gap-2 mb-3">
             <button
               onClick={() => setShowAddForm(!showAddForm)}
@@ -299,47 +330,117 @@ function CategorySection({
             </form>
           )}
 
-          {/* Items list */}
-          <div className="flex flex-wrap gap-2">
-            {items.map(item => (
-              <div key={item.id} className="flex items-center gap-1 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-sm text-gray-700 group">
-                <span>{item.nameFr}</span>
-                {movingId === item.id ? (
-                  <select
-                    className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
-                    onChange={(e) => {
-                      if (e.target.value) handleMoveItem(item.id, e.target.value)
-                      else setMovingId(null)
-                    }}
-                    onBlur={() => setMovingId(null)}
-                    autoFocus
-                  >
-                    <option value="">Annuler</option>
-                    {categories.filter(c => c.id !== category.id).map(c => (
-                      <option key={c.id} value={c.id}>{c.nameFr}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => setMovingId(movingId === item.id ? null : item.id)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity text-blue-400 hover:text-blue-600"
-                      title="Changer de catégorie"
+          {isPropertyCategory ? (
+            <div className="space-y-3">
+              {items.map(item => (
+                <div key={item.id} className="border border-gray-200 rounded-lg p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-medium text-sm text-gray-900">{item.nameFr}</span>
+                    <div className="flex items-center gap-1">
+                      {movingId === item.id ? (
+                        <select
+                          className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
+                          onChange={(e) => {
+                            if (e.target.value) handleMoveItem(item.id, e.target.value)
+                            else setMovingId(null)
+                          }}
+                          onBlur={() => setMovingId(null)}
+                          autoFocus
+                        >
+                          <option value="">Déplacer vers...</option>
+                          {categories.filter(c => c.id !== category.id).map(c => (
+                            <option key={c.id} value={c.id}>{c.nameFr}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => setMovingId(item.id)}
+                            className="p-1 text-blue-400 hover:text-blue-600 transition-colors"
+                            title="Changer de catégorie"
+                          >
+                            <ArrowRightLeft className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteItem(item.id)}
+                            className="p-1 text-red-400 hover:text-red-600 transition-colors"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {estateCategories.map(ec => {
+                      const checked = (item.estateCategories || []).some(ec2 => ec2.categoryId === ec.id)
+                      return (
+                        <label
+                          key={ec.id}
+                          className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs border cursor-pointer transition-colors ${
+                            checked
+                              ? 'bg-green-50 border-green-300 text-green-700'
+                              : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => handleToggleCategory(item.id, ec.id)}
+                            className="sr-only"
+                          />
+                          {checked && <Check className="w-3 h-3" />}
+                          {ec.nameFr}
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+              {items.length === 0 && <p className="text-sm text-gray-400">Aucun attribut</p>}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {items.map(item => (
+                <div key={item.id} className="flex items-center gap-1 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-sm text-gray-700 group">
+                  <span>{item.nameFr}</span>
+                  {movingId === item.id ? (
+                    <select
+                      className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
+                      onChange={(e) => {
+                        if (e.target.value) handleMoveItem(item.id, e.target.value)
+                        else setMovingId(null)
+                      }}
+                      onBlur={() => setMovingId(null)}
+                      autoFocus
                     >
-                      <ArrowRightLeft className="w-3 h-3" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteItem(item.id)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </>
-                )}
-              </div>
-            ))}
-            {items.length === 0 && <p className="text-sm text-gray-400">Aucun attribut</p>}
-          </div>
+                      <option value="">Annuler</option>
+                      {categories.filter(c => c.id !== category.id).map(c => (
+                        <option key={c.id} value={c.id}>{c.nameFr}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => setMovingId(movingId === item.id ? null : item.id)}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-blue-400 hover:text-blue-600"
+                        title="Changer de catégorie"
+                      >
+                        <ArrowRightLeft className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteItem(item.id)}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              ))}
+              {items.length === 0 && <p className="text-sm text-gray-400">Aucun attribut</p>}
+            </div>
+          )}
         </div>
       )}
     </div>
