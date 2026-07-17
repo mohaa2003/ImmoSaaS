@@ -7,7 +7,14 @@ export async function GET() {
   const categories = await prisma.typeCategory.findMany({
     orderBy: { order: 'asc' },
     include: {
-      properties: { orderBy: { nameFr: 'asc' } },
+      properties: {
+        orderBy: { nameFr: 'asc' },
+        include: {
+          estateCategories: {
+            include: { category: true },
+          },
+        },
+      },
       equipmentTypes: { orderBy: { nameFr: 'asc' } },
       functionalityTypes: { orderBy: { nameFr: 'asc' } },
       nearbyTypes: { orderBy: { nameFr: 'asc' } },
