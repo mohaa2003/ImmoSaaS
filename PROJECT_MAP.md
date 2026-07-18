@@ -401,6 +401,33 @@ RBAC Rules:
 | EstateCard: public display uses auto-detection (no explicit priceUnit) | `components/estate/EstateCard.tsx` | ✅ Updated |
 | Estate detail: public display uses auto-detection (no explicit priceUnit) | `app/estate/[slug]/page.tsx` | ✅ Updated |
 
+### Optional Location + Types Page Fixes + Category Reorder + Unit Field + Cts Abbreviation ✅
+| Task | File | Status |
+|------|------|--------|
+| `locationUrl` made optional in POST Zod schema (removed `.refine()`) | `api/estates/route.ts` | ✅ Done |
+| PATCH schema already optional (no change needed) | `api/estates/[id]/route.ts` | ✅ Already ok |
+| EstateForm: `required` removed from locationUrl input, label `*` removed | `components/admin/EstateForm.tsx` | ✅ Done |
+| Deposer: `locationUrl` removed from step1 validation, label `*` removed | `app/deposer/page.tsx` | ✅ Done |
+| Property-request API: `!locationUrl` removed from validation | `api/property-requests/route.ts` | ✅ Done |
+| Types page: add form includes estate category checkboxes for PropertyType | `admin/types/page.tsx` | ✅ Added |
+| Types page: add form includes unit selector (m, m², none) for number valueType | `admin/types/page.tsx` | ✅ Added |
+| Types page: edit form includes unit selector for number valueType | `admin/types/page.tsx` | ✅ Added |
+| Types page: add handler sends `categoryIds` + `unit` to POST | `admin/types/page.tsx` | ✅ Added |
+| Types page: edit handler sends `unit` to PATCH | `admin/types/page.tsx` | ✅ Added |
+| PropertyType POST endpoint accepts `unit` field | `api/types/property/route.ts` | ✅ Already handled via `rest` |
+| PropertyType PATCH endpoint accepts `unit` field | `api/types/property/[id]/route.ts` | ✅ Already handled via `rest` |
+| Types page: `TypeItem` interface includes `unit` | `admin/types/page.tsx` | ✅ Added |
+| Types page: unit badge shown on property type items | `admin/types/page.tsx` | ✅ Added |
+| EstateForm: `PropType` interface includes `unit: string \| null` | `components/admin/EstateForm.tsx` | ✅ Added |
+| EstateForm: unit label shown next to number input | `components/admin/EstateForm.tsx` | ✅ Added |
+| Estate detail: `unit` already displayed (no change needed) | `app/estate/[slug]/page.tsx` | ✅ Already done |
+| Category reorder: `ArrowUp`/`ArrowDown` buttons on category headers | `admin/types/page.tsx` | ✅ Added |
+| Category reorder: `handleReorderCategory` swaps `order` via PATCH | `admin/types/page.tsx` | ✅ Added |
+| "M centimes" → "M Cts" in `formatPrice()` | `lib/utils.ts` | ✅ Updated |
+| "MD centimes" → "MD Cts" in `formatPrice()` | `lib/utils.ts` | ✅ Updated |
+| Price unit dropdown: "M centimes" → "M Cts", "MD centimes" → "MD Cts" | `EstateForm.tsx`, `deposer/page.tsx` | ✅ Updated |
+| Property-requests fmt(): "M centimes" → "M Cts", "MD centimes" → "MD Cts" | `admin/property-requests/page.tsx` | ✅ Updated |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
