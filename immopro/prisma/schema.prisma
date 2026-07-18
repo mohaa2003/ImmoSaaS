@@ -233,21 +233,43 @@ model TypeCategory {
   functionalityTypes FunctionalityType[]
   nearbyTypes        NearbyType[]
   legalPaperTypes    LegalPaperType[]
+  subCategories      TypeSubCategory[]
 
   @@map("type_categories")
 }
 
+model TypeSubCategory {
+  id                 String             @id @default(cuid())
+  nameFr             String
+  nameAr             String
+  nameEn             String
+  order              Int                @default(0)
+  categoryId         String
+  category           TypeCategory       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt          DateTime           @default(now())
+  properties         PropertyType[]
+  equipmentTypes     EquipmentType[]
+  functionalityTypes FunctionalityType[]
+  nearbyTypes        NearbyType[]
+  legalPaperTypes    LegalPaperType[]
+
+  @@unique([categoryId, nameFr])
+  @@map("type_sub_categories")
+}
+
 model PropertyType {
-  id         String                @id @default(cuid())
-  nameFr     String
-  nameAr     String
-  nameEn     String
-  unit       String?
-  valueType  String                @default("text")
-  categoryId String?
-  category   TypeCategory?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  createdAt  DateTime              @default(now())
-  properties EstateProperty[]
+  id             String                @id @default(cuid())
+  nameFr         String
+  nameAr         String
+  nameEn         String
+  unit           String?
+  valueType      String                @default("text")
+  categoryId     String?
+  category       TypeCategory?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subCategoryId  String?
+  subCategory    TypeSubCategory?      @relation(fields: [subCategoryId], references: [id], onDelete: SetNull)
+  createdAt      DateTime              @default(now())
+  properties     EstateProperty[]
   estateCategories PropertyTypeCategory[]
 
   @@unique([nameFr])
@@ -284,6 +306,8 @@ model EquipmentType {
   icon            String?
   categoryId      String?
   category        TypeCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subCategoryId   String?
+  subCategory     TypeSubCategory?   @relation(fields: [subCategoryId], references: [id], onDelete: SetNull)
   createdAt       DateTime           @default(now())
   equipments      EstateEquipment[]
 
@@ -310,6 +334,8 @@ model FunctionalityType {
   icon                String?
   categoryId          String?
   category            TypeCategory?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subCategoryId       String?
+  subCategory         TypeSubCategory?      @relation(fields: [subCategoryId], references: [id], onDelete: SetNull)
   createdAt           DateTime              @default(now())
   functionalities     EstateFunctionality[]
 
@@ -329,15 +355,17 @@ model EstateFunctionality {
 }
 
 model NearbyType {
-  id           String         @id @default(cuid())
-  nameFr       String
-  nameAr       String
-  nameEn       String
-  icon         String?
-  categoryId   String?
-  category     TypeCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  createdAt    DateTime       @default(now())
-  nearbyPlaces EstateNearby[]
+  id             String         @id @default(cuid())
+  nameFr         String
+  nameAr         String
+  nameEn         String
+  icon           String?
+  categoryId     String?
+  category       TypeCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subCategoryId  String?
+  subCategory    TypeSubCategory? @relation(fields: [subCategoryId], references: [id], onDelete: SetNull)
+  createdAt      DateTime       @default(now())
+  nearbyPlaces   EstateNearby[]
 
   @@unique([nameFr])
   @@map("nearby_types")
@@ -356,14 +384,16 @@ model EstateNearby {
 }
 
 model LegalPaperType {
-  id           String             @id @default(cuid())
-  nameFr       String
-  nameAr       String
-  nameEn       String
-  categoryId   String?
-  category     TypeCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  createdAt    DateTime           @default(now())
-  legalPapers  EstateLegalPaper[]
+  id             String             @id @default(cuid())
+  nameFr         String
+  nameAr         String
+  nameEn         String
+  categoryId     String?
+  category       TypeCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subCategoryId  String?
+  subCategory    TypeSubCategory?   @relation(fields: [subCategoryId], references: [id], onDelete: SetNull)
+  createdAt      DateTime           @default(now())
+  legalPapers    EstateLegalPaper[]
 
   @@unique([nameFr])
   @@map("legal_paper_types")

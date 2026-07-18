@@ -8,11 +8,39 @@ import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect';
 
 interface Owner { id: string; name: string }
 interface Category { id: string; nameFr: string }
-interface PropType { id: string; nameFr: string; valueType?: string; unit?: string | null; estateCategories?: Array<{ categoryId: string }> }
-interface EquipType { id: string; nameFr: string }
-interface FuncType { id: string; nameFr: string }
-interface NearbyType { id: string; nameFr: string }
-interface LegalType { id: string; nameFr: string }
+interface PropType { id: string; nameFr: string; valueType?: string; unit?: string | null; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null; estateCategories?: Array<{ categoryId: string }> }
+interface EquipType { id: string; nameFr: string; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null }
+interface FuncType { id: string; nameFr: string; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null }
+interface NearbyType { id: string; nameFr: string; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null }
+interface LegalType { id: string; nameFr: string; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null }
+
+interface SubCategoryGroup<T> {
+  id: string | null;
+  name: string;
+  items: T[];
+}
+
+function groupBySubCategory<T extends { subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null }>(items: T[]): SubCategoryGroup<T>[] {
+  const map = new Map<string, SubCategoryGroup<T>>()
+  const ungrouped: T[] = []
+
+  for (const item of items) {
+    if (item.subCategoryId && item.subCategory) {
+      if (!map.has(item.subCategoryId)) {
+        map.set(item.subCategoryId, { id: item.subCategoryId, name: item.subCategory.nameFr, items: [] })
+      }
+      map.get(item.subCategoryId)!.items.push(item)
+    } else {
+      ungrouped.push(item)
+    }
+  }
+
+  const groups = Array.from(map.values())
+  if (ungrouped.length > 0) {
+    groups.push({ id: null, name: 'Autres', items: ungrouped })
+  }
+  return groups
+}
 
 interface Props {
   estate?: Record<string, unknown>;
@@ -105,9 +133,7 @@ export default function EstateForm({
     setList((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
   };
 
-  const filteredPropertyTypes = form.categoryId
-    ? propertyTypes.filter((pt) => pt.estateCategories?.some((ec) => ec.categoryId === form.categoryId))
-    : [];
+  const filteredPropertyTypes = propertyTypes;
 
   const toggleProperty = (id: string) => {
     setPropertyValues((prev) => {
@@ -485,41 +511,48 @@ export default function EstateForm({
           {form.categoryId && filteredPropertyTypes.length === 0 && (
             <p className="text-sm text-gray-400">Aucune propriété configurée pour cette catégorie</p>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {filteredPropertyTypes.map((item) => {
-              const selected = propertyValues[item.id] !== undefined;
-              return (
-                <div key={item.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${selected ? 'bg-green-50 border-green-300' : 'bg-white border-gray-200'}`}>
-                  <button
-                    type="button"
-                    onClick={() => toggleProperty(item.id)}
-                    className={`px-3 py-1.5 rounded-full text-sm border transition-colors flex-shrink-0 ${
-                      selected
-                        ? 'bg-green-600 text-white border-green-600'
-                        : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
-                    }`}
-                  >
-                    {item.nameFr}
-                  </button>
-                  {selected && (
-                    <div className="flex items-center gap-1 flex-1 min-w-0">
-                      <input
-                        type={item.valueType === 'number' ? 'number' : item.valueType === 'date' ? 'number' : 'text'}
-                        value={propertyValues[item.id] || ''}
-                        onChange={(e) => setPropertyValues((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                        className="flex-1 min-w-0 input-field text-sm"
-                        placeholder={item.valueType === 'number' ? 'Ex: 3' : item.valueType === 'date' ? 'Ex: 2020' : 'Valeur...'}
-                        min={item.valueType === 'number' ? '0' : undefined}
-                      />
-                      {item.valueType === 'number' && item.unit && (
-                        <span className="text-xs text-gray-500 whitespace-nowrap">{item.unit}</span>
+          {form.categoryId && groupBySubCategory(filteredPropertyTypes).map(group => (
+            <div key={group.id || '__ungrouped'} className="mb-3">
+              {groupBySubCategory(filteredPropertyTypes).length > 1 && (
+                <h3 className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">{group.name}</h3>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {group.items.map((item) => {
+                  const selected = propertyValues[item.id] !== undefined;
+                  return (
+                    <div key={item.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${selected ? 'bg-green-50 border-green-300' : 'bg-white border-gray-200'}`}>
+                      <button
+                        type="button"
+                        onClick={() => toggleProperty(item.id)}
+                        className={`px-3 py-1.5 rounded-full text-sm border transition-colors flex-shrink-0 ${
+                          selected
+                            ? 'bg-green-600 text-white border-green-600'
+                            : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
+                        }`}
+                      >
+                        {item.nameFr}
+                      </button>
+                      {selected && (
+                        <div className="flex items-center gap-1 flex-1 min-w-0">
+                          <input
+                            type={item.valueType === 'number' ? 'number' : item.valueType === 'date' ? 'number' : 'text'}
+                            value={propertyValues[item.id] || ''}
+                            onChange={(e) => setPropertyValues((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                            className="flex-1 min-w-0 input-field text-sm"
+                            placeholder={item.valueType === 'number' ? 'Ex: 3' : item.valueType === 'date' ? 'Ex: 2020' : 'Valeur...'}
+                            min={item.valueType === 'number' ? '0' : undefined}
+                          />
+                          {item.valueType === 'number' && item.unit && (
+                            <span className="text-xs text-gray-500 whitespace-nowrap">{item.unit}</span>
+                          )}
+                        </div>
                       )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
 
         {/* Other checkbox sections */}
@@ -528,27 +561,57 @@ export default function EstateForm({
           { title: 'Fonctionnalités', items: functionalityTypes, selected: selectedFunctionalities, setSelected: setSelectedFunctionalities },
           { title: 'Installations proches', items: nearbyTypes, selected: selectedNearby, setSelected: setSelectedNearby },
           { title: 'Documents légaux', items: legalPaperTypes, selected: selectedLegalPapers, setSelected: setSelectedLegalPapers },
-        ].map(({ title, items, selected, setSelected }) => (
-          <div key={title} className="bg-white rounded-xl border border-gray-100 p-6">
-            <h2 className="font-semibold text-gray-900 mb-4">{title}</h2>
-            <div className="flex flex-wrap gap-2">
-              {items.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => toggleItem(selected, setSelected, item.id)}
-                  className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
-                    selected.includes(item.id)
-                      ? 'bg-green-600 text-white border-green-600'
-                      : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
-                  }`}
-                >
-                  {item.nameFr}
-                </button>
-              ))}
+        ].map(({ title, items, selected, setSelected }) => {
+          const groups = groupBySubCategory(items)
+          const hasSubCats = groups.length > 1 || groups.some(g => g.id !== null)
+          return (
+            <div key={title} className="bg-white rounded-xl border border-gray-100 p-6">
+              <h2 className="font-semibold text-gray-900 mb-4">{title}</h2>
+              {hasSubCats ? (
+                groups.map(group => (
+                  <div key={group.id || '__ungrouped'} className="mb-3">
+                    {hasSubCats && (
+                      <h3 className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">{group.name}</h3>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {group.items.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => toggleItem(selected, setSelected, item.id)}
+                          className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                            selected.includes(item.id)
+                              ? 'bg-green-600 text-white border-green-600'
+                              : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
+                          }`}
+                        >
+                          {item.nameFr}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {items.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleItem(selected, setSelected, item.id)}
+                      className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                        selected.includes(item.id)
+                          ? 'bg-green-600 text-white border-green-600'
+                          : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
+                      }`}
+                    >
+                      {item.nameFr}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          )
+        })}
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-3 pb-6">

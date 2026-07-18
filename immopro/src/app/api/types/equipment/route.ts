@@ -11,8 +11,8 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const { nameFr, nameAr, nameEn, categoryId } = await req.json()
+  const { nameFr, nameAr, nameEn, categoryId, subCategoryId } = await req.json()
   if (!nameFr) return NextResponse.json({ error: 'nameFr requis' }, { status: 400 })
-  const item = await (prisma.equipmentType as any).create({ data: { nameFr, nameAr: nameAr || '', nameEn: nameEn || '', categoryId: categoryId || null } })
+  const item = await (prisma.equipmentType as any).create({ data: { nameFr, nameAr: nameAr || '', nameEn: nameEn || '', categoryId: categoryId || null, subCategoryId: subCategoryId || null } })
   return NextResponse.json(item, { status: 201 })
 }

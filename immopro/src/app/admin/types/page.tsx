@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, Pencil, ArrowRightLeft, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, Pencil, ArrowUp, ArrowDown } from 'lucide-react';
 
 interface TypeItem {
   id: string;
@@ -9,7 +9,18 @@ interface TypeItem {
   nameEn?: string;
   valueType?: string;
   unit?: string;
+  subCategoryId?: string | null;
+  subCategory?: { id: string; nameFr: string } | null;
   estateCategories?: Array<{ id: string; categoryId: string; category: { id: string; nameFr: string } }>;
+}
+
+interface TypeSubCategory {
+  id: string;
+  nameFr: string;
+  nameAr?: string;
+  nameEn?: string;
+  order: number;
+  categoryId: string;
 }
 
 interface TypeCategory {
@@ -25,6 +36,7 @@ interface TypeCategory {
   functionalityTypes?: TypeItem[];
   nearbyTypes?: TypeItem[];
   legalPaperTypes?: TypeItem[];
+  subCategories?: TypeSubCategory[];
 }
 
 interface EstateCategory {
@@ -217,6 +229,7 @@ function CategorySection({
 }) {
   const [expanded, setExpanded] = useState(false)
   const [items, setItems] = useState<TypeItem[]>(getItemsForCategory(category))
+  const [subCategories, setSubCategories] = useState<TypeSubCategory[]>(category.subCategories || [])
   const [showAddForm, setShowAddForm] = useState(false)
   const [newName, setNewName] = useState('')
   const [saving, setSaving] = useState(false)
@@ -224,18 +237,26 @@ function CategorySection({
   const [newValueType, setNewValueType] = useState('text')
   const [newUnit, setNewUnit] = useState('')
   const [newCategoryIds, setNewCategoryIds] = useState<string[]>([])
+  const [newSubCategoryId, setNewSubCategoryId] = useState<string>('')
   const [addError, setAddError] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [editValueType, setEditValueType] = useState('text')
   const [editUnit, setEditUnit] = useState('')
+  const [editSubCategoryId, setEditSubCategoryId] = useState<string>('')
   const [editSaving, setEditSaving] = useState(false)
+  const [showAddSubCat, setShowAddSubCat] = useState(false)
+  const [newSubCatName, setNewSubCatName] = useState('')
+  const [savingSubCat, setSavingSubCat] = useState(false)
+  const [editingSubCatId, setEditingSubCatId] = useState<string | null>(null)
+  const [editSubCatName, setEditSubCatName] = useState('')
 
   const isPropertyCategory = category.slug === 'propriete-de-bien'
   const endpoint = getEndpointForCategory(category)
 
   useEffect(() => {
     setItems(getItemsForCategory(category))
+    setSubCategories(category.subCategories || [])
   }, [category])
 
   const handleAddItem = async (e: React.FormEvent) => {
@@ -244,6 +265,7 @@ function CategorySection({
     setSaving(true)
     setAddError('')
     const body: Record<string, unknown> = { nameFr: newName, nameAr: '', nameEn: '', categoryId: category.id }
+    if (newSubCategoryId) body.subCategoryId = newSubCategoryId
     if (isPropertyCategory) {
       body.valueType = newValueType
       body.unit = newUnit || null
@@ -263,6 +285,7 @@ function CategorySection({
       setNewValueType('text')
       setNewUnit('')
       setNewCategoryIds([])
+      setNewSubCategoryId('')
       setShowAddForm(false)
     } else {
       const data = await res.json()
@@ -275,36 +298,6 @@ function CategorySection({
     if (!confirm('Supprimer cet attribut ? Cette action est irréversible.')) return
     await fetch(`${endpoint}/${itemId}`, { method: 'DELETE' })
     setItems(prev => prev.filter(i => i.id !== itemId))
-  }
-
-  const handleMoveItem = async (itemId: string, targetCategoryId: string) => {
-    const targetCat = categories.find(c => c.id === targetCategoryId)
-    if (!targetCat) return
-    const targetKey = SECTION_KEY_MAP[targetCat.slug]
-    const targetEndpoint = ENDPOINT_MAP[targetKey] || endpoint
-    await fetch(`${endpoint}/${itemId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ categoryId: targetCategoryId }),
-    })
-    if (targetEndpoint !== endpoint) {
-      const item = items.find(i => i.id === itemId)
-      if (item) {
-        await fetch(`${endpoint}/${itemId}`, { method: 'DELETE' })
-        const createRes = await fetch(targetEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nameFr: item.nameFr, nameAr: item.nameAr || '', nameEn: item.nameEn || '', categoryId: targetCategoryId }),
-        })
-        if (createRes.ok) {
-          setItems(prev => prev.filter(i => i.id !== itemId))
-        }
-      }
-    } else {
-      setItems(prev => prev.map(i => i.id === itemId ? { ...i, categoryId: targetCategoryId } : i))
-    }
-    setMovingId(null)
-    onRefresh()
   }
 
   const handleToggleCategory = async (itemId: string, estateCatId: string) => {
@@ -331,6 +324,7 @@ function CategorySection({
     setEditName(item.nameFr)
     setEditValueType(item.valueType || 'text')
     setEditUnit((item as any).unit || '')
+    setEditSubCategoryId(item.subCategoryId || '')
   }
 
   const cancelEdit = () => {
@@ -338,6 +332,7 @@ function CategorySection({
     setEditName('')
     setEditValueType('text')
     setEditUnit('')
+    setEditSubCategoryId('')
   }
 
   const handleSaveEdit = async (item: TypeItem) => {
@@ -348,6 +343,7 @@ function CategorySection({
       body.valueType = editValueType
       body.unit = editUnit || null
     }
+    body.subCategoryId = editSubCategoryId || null
     const res = await fetch(`${endpoint}/${item.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -360,6 +356,86 @@ function CategorySection({
     setEditSaving(false)
     cancelEdit()
   }
+
+  const handleAddSubCategory = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newSubCatName.trim()) return
+    setSavingSubCat(true)
+    const res = await fetch('/api/types/subcategories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nameFr: newSubCatName, nameAr: '', nameEn: '', categoryId: category.id }),
+    })
+    if (res.ok) {
+      const subCat = await res.json()
+      setSubCategories(prev => [...prev, subCat])
+      setNewSubCatName('')
+      setShowAddSubCat(false)
+    }
+    setSavingSubCat(false)
+  }
+
+  const handleDeleteSubCategory = async (subCatId: string) => {
+    if (!confirm('Supprimer cette sous-catégorie ? Les attributs seront déplacés vers le niveau supérieur.')) return
+    await fetch(`/api/types/subcategories/${subCatId}`, { method: 'DELETE' })
+    setSubCategories(prev => prev.filter(sc => sc.id !== subCatId))
+    setItems(prev => prev.map(i => i.subCategoryId === subCatId ? { ...i, subCategoryId: null, subCategory: null } : i))
+  }
+
+  const handleMoveItemToSubCategory = async (itemId: string, targetSubCatId: string) => {
+    const res = await fetch(`${endpoint}/${itemId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subCategoryId: targetSubCatId || null }),
+    })
+    if (res.ok) {
+      const updated = await res.json()
+      setItems(prev => prev.map(i => i.id === itemId ? updated : i))
+    }
+    setMovingId(null)
+  }
+
+  const handleReorderSubCategory = async (subCatId: string, direction: 'up' | 'down') => {
+    const idx = subCategories.findIndex(sc => sc.id === subCatId)
+    if (idx < 0) return
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1
+    if (swapIdx < 0 || swapIdx >= subCategories.length) return
+    const a = subCategories[idx]
+    const b = subCategories[swapIdx]
+    await Promise.all([
+      fetch(`/api/types/subcategories/${a.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: b.order }),
+      }),
+      fetch(`/api/types/subcategories/${b.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: a.order }),
+      }),
+    ])
+    onRefresh()
+  }
+
+  const handleRenameSubCategory = async (subCatId: string) => {
+    if (!editSubCatName.trim()) return
+    const res = await fetch(`/api/types/subcategories/${subCatId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nameFr: editSubCatName }),
+    })
+    if (res.ok) {
+      setSubCategories(prev => prev.map(sc => sc.id === subCatId ? { ...sc, nameFr: editSubCatName } : sc))
+    }
+    setEditingSubCatId(null)
+    setEditSubCatName('')
+  }
+
+  const ungroupedItems = items.filter(i => !i.subCategoryId)
+  const groupedSubCategories = subCategories.map(sc => ({
+    ...sc,
+    items: items.filter(i => i.subCategoryId === sc.id),
+  }))
 
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
@@ -413,7 +489,33 @@ function CategorySection({
               <Plus className="w-3.5 h-3.5" />
               Ajouter un attribut
             </button>
+            <button
+              onClick={() => setShowAddSubCat(!showAddSubCat)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-purple-600 bg-purple-50 rounded-lg hover:bg-purple-100 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Sous-catégorie
+            </button>
           </div>
+
+          {showAddSubCat && (
+            <form onSubmit={handleAddSubCategory} className="flex gap-2 mb-3 bg-purple-50 rounded-lg p-3">
+              <input
+                type="text"
+                value={newSubCatName}
+                onChange={e => setNewSubCatName(e.target.value)}
+                placeholder="Nom de la sous-catégorie (FR)"
+                className="input-field flex-1 text-sm"
+                autoFocus
+              />
+              <button type="submit" disabled={savingSubCat} className="p-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700">
+                {savingSubCat ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              </button>
+              <button type="button" onClick={() => setShowAddSubCat(false)} className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">
+                <X className="w-4 h-4" />
+              </button>
+            </form>
+          )}
 
           {showAddForm && (
             <div className="mb-3">
@@ -429,6 +531,18 @@ function CategorySection({
                   className="input-field flex-1 text-sm"
                   autoFocus
                 />
+                {subCategories.length > 0 && (
+                  <select
+                    value={newSubCategoryId}
+                    onChange={e => setNewSubCategoryId(e.target.value)}
+                    className="input-field w-40 text-sm"
+                  >
+                    <option value="">Sans sous-catégorie</option>
+                    {subCategories.map(sc => (
+                      <option key={sc.id} value={sc.id}>{sc.nameFr}</option>
+                    ))}
+                  </select>
+                )}
                 {isPropertyCategory && (
                   <>
                     <select
@@ -491,171 +605,54 @@ function CategorySection({
             </div>
           )}
 
-          {isPropertyCategory ? (
-            <div className="space-y-3">
-              {items.map(item => {
-                const isEditing = editingId === item.id
-                return (
-                  <div key={item.id} className="border border-gray-200 rounded-lg p-3">
-                    {isEditing ? (
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={editName}
-                            onChange={e => setEditName(e.target.value)}
-                            className="input-field flex-1 text-sm"
-                            autoFocus
-                          />
-                          <select
-                            value={editValueType}
-                            onChange={e => setEditValueType(e.target.value)}
-                            className="input-field w-32 text-sm"
-                          >
-                            <option value="text">Texte</option>
-                            <option value="number">Nombre</option>
-                            <option value="date">Année</option>
-                          </select>
-                          {editValueType === 'number' && (
-                            <select
-                              value={editUnit}
-                              onChange={e => setEditUnit(e.target.value)}
-                              className="input-field w-28 text-sm"
-                            >
-                              <option value="">Sans unité</option>
-                              <option value="m">m</option>
-                              <option value="m²">m²</option>
-                            </select>
-                          )}
-                          <button
-                            onClick={() => handleSaveEdit(item)}
-                            disabled={editSaving}
-                            className="p-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700"
-                          >
-                            {editSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                          </button>
-                          <button
-                            onClick={cancelEdit}
-                            className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {estateCategories.map(ec => {
-                            const checked = (item.estateCategories || []).some(ec2 => ec2.categoryId === ec.id)
-                            return (
-                              <label
-                                key={ec.id}
-                                className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs border cursor-pointer transition-colors ${
-                                  checked
-                                    ? 'bg-green-50 border-green-300 text-green-700'
-                                    : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
-                                }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => handleToggleCategory(item.id, ec.id)}
-                                  className="sr-only"
-                                />
-                                {checked && <Check className="w-3 h-3" />}
-                                {ec.nameFr}
-                              </label>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-sm text-gray-900">{item.nameFr}</span>
-                            {item.valueType && item.valueType !== 'text' && (
-                              <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
-                                {item.valueType === 'number' ? `Nombre${item.unit ? ` (${item.unit})` : ''}` : 'Année'}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <button
-                              onClick={() => startEdit(item)}
-                              className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
-                              title="Modifier"
-                            >
-                              <Pencil className="w-3 h-3" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteItem(item.id)}
-                              className="p-1 text-red-400 hover:text-red-600 transition-colors"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {estateCategories.map(ec => {
-                            const checked = (item.estateCategories || []).some(ec2 => ec2.categoryId === ec.id)
-                            return (
-                              <label
-                                key={ec.id}
-                                className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs border cursor-pointer transition-colors ${
-                                  checked
-                                    ? 'bg-green-50 border-green-300 text-green-700'
-                                    : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
-                                }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => handleToggleCategory(item.id, ec.id)}
-                                  className="sr-only"
-                                />
-                                {checked && <Check className="w-3 h-3" />}
-                                {ec.nameFr}
-                              </label>
-                            )
-                          })}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )
-              })}
-              {items.length === 0 && <p className="text-sm text-gray-400">Aucun attribut</p>}
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {items.map(item => (
-                <div key={item.id} className="flex items-center gap-1 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-sm text-gray-700 group">
-                  <span>{item.nameFr}</span>
-                  {movingId === item.id ? (
-                    <select
-                      className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
-                      onChange={(e) => {
-                        if (e.target.value) handleMoveItem(item.id, e.target.value)
-                        else setMovingId(null)
-                      }}
-                      onBlur={() => setMovingId(null)}
-                      autoFocus
-                    >
-                      <option value="">Annuler</option>
-                      {categories.filter(c => c.id !== category.id).map(c => (
-                        <option key={c.id} value={c.id}>{c.nameFr}</option>
-                      ))}
-                    </select>
+          {subCategories.length > 0 && (
+            <div className="space-y-2 mb-3">
+              {subCategories.map(sc => (
+                <div key={sc.id} className="flex items-center gap-2 pl-6">
+                  <button
+                    onClick={() => handleReorderSubCategory(sc.id, 'up')}
+                    disabled={subCategories[0]?.id === sc.id}
+                    className="p-0.5 rounded text-gray-300 hover:text-blue-500 disabled:opacity-30"
+                  >
+                    <ArrowUp className="w-3 h-3" />
+                  </button>
+                  <button
+                    onClick={() => handleReorderSubCategory(sc.id, 'down')}
+                    disabled={subCategories[subCategories.length - 1]?.id === sc.id}
+                    className="p-0.5 rounded text-gray-300 hover:text-blue-500 disabled:opacity-30"
+                  >
+                    <ArrowDown className="w-3 h-3" />
+                  </button>
+                  {editingSubCatId === sc.id ? (
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={editSubCatName}
+                        onChange={e => setEditSubCatName(e.target.value)}
+                        className="input-field text-xs py-1 px-2 w-40"
+                        autoFocus
+                        onKeyDown={e => { if (e.key === 'Enter') handleRenameSubCategory(sc.id); if (e.key === 'Escape') setEditingSubCatId(null) }}
+                      />
+                      <button onClick={() => handleRenameSubCategory(sc.id)} className="p-0.5 text-green-600">
+                        <Check className="w-3 h-3" />
+                      </button>
+                      <button onClick={() => setEditingSubCatId(null)} className="p-0.5 text-gray-400">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
                   ) : (
                     <>
+                      <span className="text-xs font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full">{sc.nameFr}</span>
+                      <span className="text-xs text-gray-400">{items.filter(i => i.subCategoryId === sc.id).length}</span>
                       <button
-                        onClick={() => setMovingId(movingId === item.id ? null : item.id)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-blue-400 hover:text-blue-600"
-                        title="Changer de catégorie"
+                        onClick={() => { setEditingSubCatId(sc.id); setEditSubCatName(sc.nameFr) }}
+                        className="p-0.5 text-gray-300 hover:text-blue-500"
                       >
-                        <ArrowRightLeft className="w-3 h-3" />
+                        <Pencil className="w-3 h-3" />
                       </button>
                       <button
-                        onClick={() => handleDeleteItem(item.id)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600"
+                        onClick={() => handleDeleteSubCategory(sc.id)}
+                        className="p-0.5 text-gray-300 hover:text-red-500"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -663,10 +660,379 @@ function CategorySection({
                   )}
                 </div>
               ))}
+            </div>
+          )}
+
+          {isPropertyCategory ? (
+            <div className="space-y-3">
+              {groupedSubCategories.length > 0 && groupedSubCategories.map(sc => (
+                <div key={sc.id}>
+                  {sc.items.length > 0 && (
+                    <>
+                      <div className="text-xs font-medium text-purple-600 mb-1.5 flex items-center gap-1.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+                        {sc.nameFr}
+                      </div>
+                      {sc.items.map(item => (
+                        <PropertyItemRow
+                          key={item.id}
+                          item={item}
+                          editingId={editingId}
+                          editName={editName}
+                          setEditName={setEditName}
+                          editValueType={editValueType}
+                          setEditValueType={setEditValueType}
+                          editUnit={editUnit}
+                          setEditUnit={setEditUnit}
+                          editSubCategoryId={editSubCategoryId}
+                          setEditSubCategoryId={setEditSubCategoryId}
+                          editSaving={editSaving}
+                          subCategories={subCategories}
+                          estateCategories={estateCategories}
+                          onStartEdit={startEdit}
+                          onCancelEdit={cancelEdit}
+                          onSaveEdit={handleSaveEdit}
+                          onDeleteItem={handleDeleteItem}
+                          onToggleCategory={handleToggleCategory}
+                        />
+                      ))}
+                    </>
+                  )}
+                </div>
+              ))}
+              {ungroupedItems.length > 0 && (
+                <>
+                  {groupedSubCategories.length > 0 && (
+                    <div className="text-xs font-medium text-gray-400 mb-1.5 flex items-center gap-1.5">
+                      <div className="w-1.5 h-1.5 rounded-full bg-gray-300" />
+                      Non classé
+                    </div>
+                  )}
+                  {ungroupedItems.map(item => (
+                    <PropertyItemRow
+                      key={item.id}
+                      item={item}
+                      editingId={editingId}
+                      editName={editName}
+                      setEditName={setEditName}
+                      editValueType={editValueType}
+                      setEditValueType={setEditValueType}
+                      editUnit={editUnit}
+                      setEditUnit={setEditUnit}
+                      editSubCategoryId={editSubCategoryId}
+                      setEditSubCategoryId={setEditSubCategoryId}
+                      editSaving={editSaving}
+                      subCategories={subCategories}
+                      estateCategories={estateCategories}
+                      onStartEdit={startEdit}
+                      onCancelEdit={cancelEdit}
+                      onSaveEdit={handleSaveEdit}
+                      onDeleteItem={handleDeleteItem}
+                      onToggleCategory={handleToggleCategory}
+                    />
+                  ))}
+                </>
+              )}
+              {items.length === 0 && <p className="text-sm text-gray-400">Aucun attribut</p>}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {groupedSubCategories.length > 0 && groupedSubCategories.map(sc => (
+                <div key={sc.id}>
+                  {sc.items.length > 0 && (
+                    <>
+                      <div className="text-xs font-medium text-purple-600 mb-1 ml-4 flex items-center gap-1.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+                        {sc.nameFr}
+                      </div>
+                      <div className="flex flex-wrap gap-2 ml-4">
+                        {sc.items.map(item => (
+                          <ChipItemRow
+                            key={item.id}
+                            item={item}
+                            movingId={movingId}
+                            setMovingId={setMovingId}
+                            subCategories={subCategories}
+                            categories={categories}
+                            category={category}
+                            onDeleteItem={handleDeleteItem}
+                            onMoveItemToSubCategory={handleMoveItemToSubCategory}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+              {ungroupedItems.length > 0 && (
+                <>
+                  {groupedSubCategories.length > 0 && (
+                    <div className="text-xs font-medium text-gray-400 mb-1 ml-4 flex items-center gap-1.5">
+                      <div className="w-1.5 h-1.5 rounded-full bg-gray-300" />
+                      Non classé
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {ungroupedItems.map(item => (
+                      <ChipItemRow
+                        key={item.id}
+                        item={item}
+                        movingId={movingId}
+                        setMovingId={setMovingId}
+                        subCategories={subCategories}
+                        categories={categories}
+                        category={category}
+                        onDeleteItem={handleDeleteItem}
+                        onMoveItemToSubCategory={handleMoveItemToSubCategory}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
               {items.length === 0 && <p className="text-sm text-gray-400">Aucun attribut</p>}
             </div>
           )}
         </div>
+      )}
+    </div>
+  )
+}
+
+function PropertyItemRow({
+  item,
+  editingId,
+  editName,
+  setEditName,
+  editValueType,
+  setEditValueType,
+  editUnit,
+  setEditUnit,
+  editSubCategoryId,
+  setEditSubCategoryId,
+  editSaving,
+  subCategories,
+  estateCategories,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
+  onDeleteItem,
+  onToggleCategory,
+}: {
+  item: TypeItem;
+  editingId: string | null;
+  editName: string;
+  setEditName: (v: string) => void;
+  editValueType: string;
+  setEditValueType: (v: string) => void;
+  editUnit: string;
+  setEditUnit: (v: string) => void;
+  editSubCategoryId: string;
+  setEditSubCategoryId: (v: string) => void;
+  editSaving: boolean;
+  subCategories: TypeSubCategory[];
+  estateCategories: EstateCategory[];
+  onStartEdit: (item: TypeItem) => void;
+  onCancelEdit: () => void;
+  onSaveEdit: (item: TypeItem) => void;
+  onDeleteItem: (id: string) => void;
+  onToggleCategory: (itemId: string, catId: string) => void;
+}) {
+  const isEditing = editingId === item.id
+  return (
+    <div className="border border-gray-200 rounded-lg p-3">
+      {isEditing ? (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={editName}
+              onChange={e => setEditName(e.target.value)}
+              className="input-field flex-1 text-sm"
+              autoFocus
+            />
+            <select
+              value={editValueType}
+              onChange={e => setEditValueType(e.target.value)}
+              className="input-field w-32 text-sm"
+            >
+              <option value="text">Texte</option>
+              <option value="number">Nombre</option>
+              <option value="date">Année</option>
+            </select>
+            {editValueType === 'number' && (
+              <select
+                value={editUnit}
+                onChange={e => setEditUnit(e.target.value)}
+                className="input-field w-28 text-sm"
+              >
+                <option value="">Sans unité</option>
+                <option value="m">m</option>
+                <option value="m²">m²</option>
+              </select>
+            )}
+            {subCategories.length > 0 && (
+              <select
+                value={editSubCategoryId}
+                onChange={e => setEditSubCategoryId(e.target.value)}
+                className="input-field w-40 text-sm"
+              >
+                <option value="">Sans sous-catégorie</option>
+                {subCategories.map(sc => (
+                  <option key={sc.id} value={sc.id}>{sc.nameFr}</option>
+                ))}
+              </select>
+            )}
+            <button
+              onClick={() => onSaveEdit(item)}
+              disabled={editSaving}
+              className="p-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700"
+            >
+              {editSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              onClick={onCancelEdit}
+              className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {estateCategories.map(ec => {
+              const checked = (item.estateCategories || []).some(ec2 => ec2.categoryId === ec.id)
+              return (
+                <label
+                  key={ec.id}
+                  className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs border cursor-pointer transition-colors ${
+                    checked
+                      ? 'bg-green-50 border-green-300 text-green-700'
+                      : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => onToggleCategory(item.id, ec.id)}
+                    className="sr-only"
+                  />
+                  {checked && <Check className="w-3 h-3" />}
+                  {ec.nameFr}
+                </label>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <span className="font-medium text-sm text-gray-900">{item.nameFr}</span>
+              {item.valueType && item.valueType !== 'text' && (
+                <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+                  {item.valueType === 'number' ? `Nombre${item.unit ? ` (${item.unit})` : ''}` : 'Année'}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => onStartEdit(item)}
+                className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
+                title="Modifier"
+              >
+                <Pencil className="w-3 h-3" />
+              </button>
+              <button
+                onClick={() => onDeleteItem(item.id)}
+                className="p-1 text-red-400 hover:text-red-600 transition-colors"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {estateCategories.map(ec => {
+              const checked = (item.estateCategories || []).some(ec2 => ec2.categoryId === ec.id)
+              return (
+                <label
+                  key={ec.id}
+                  className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs border cursor-pointer transition-colors ${
+                    checked
+                      ? 'bg-green-50 border-green-300 text-green-700'
+                      : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => onToggleCategory(item.id, ec.id)}
+                    className="sr-only"
+                  />
+                  {checked && <Check className="w-3 h-3" />}
+                  {ec.nameFr}
+                </label>
+              )
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function ChipItemRow({
+  item,
+  movingId,
+  setMovingId,
+  subCategories,
+  categories,
+  category,
+  onDeleteItem,
+  onMoveItemToSubCategory,
+}: {
+  item: TypeItem;
+  movingId: string | null;
+  setMovingId: (v: string | null) => void;
+  subCategories: TypeSubCategory[];
+  categories: TypeCategory[];
+  category: TypeCategory;
+  onDeleteItem: (id: string) => void;
+  onMoveItemToSubCategory: (itemId: string, subCatId: string) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-sm text-gray-700 group">
+      <span>{item.nameFr}</span>
+      {movingId === item.id ? (
+        <select
+          className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
+          onChange={(e) => {
+            if (e.target.value !== undefined) onMoveItemToSubCategory(item.id, e.target.value)
+            else setMovingId(null)
+          }}
+          onBlur={() => setMovingId(null)}
+          autoFocus
+        >
+          {subCategories.map(sc => (
+            <option key={sc.id} value={sc.id}>{sc.nameFr}</option>
+          ))}
+          <option value="">Non classé</option>
+        </select>
+      ) : (
+        <>
+          {subCategories.length > 0 && (
+            <button
+              onClick={() => setMovingId(movingId === item.id ? null : item.id)}
+              className="opacity-0 group-hover:opacity-100 transition-opacity text-purple-400 hover:text-purple-600"
+              title="Changer de sous-catégorie"
+            >
+              <ArrowDown className="w-3 h-3" />
+            </button>
+          )}
+          <button
+            onClick={() => onDeleteItem(item.id)}
+            className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </>
       )}
     </div>
   )
