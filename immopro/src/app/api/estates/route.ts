@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { generateSlug, convertToDa } from '@/lib/utils'
+import { generateSlug } from '@/lib/utils'
 import { z } from 'zod'
 
 const estateInclude = {
@@ -120,11 +120,7 @@ const estateSchema = z.object({
   functionalityTypeIds: z.array(z.string()).optional().default([]),
   nearbyTypeIds: z.array(z.string()).optional().default([]),
   legalPaperTypeIds: z.array(z.string()).optional().default([]),
-}).refine((data) => {
-  if (data.price == null) return true
-  const max = data.priceUnit === 'MD' ? 99999 : data.priceUnit === 'M' ? 99999999 : 999999999999
-  return data.price <= max
-}, { message: 'Le prix dépasse la limite autorisée pour cette unité' })
+})
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
@@ -149,7 +145,7 @@ export async function POST(req: NextRequest) {
         ownerId: data.ownerId || null,
         transaction: data.transaction,
         status: data.status,
-        price: data.price != null ? convertToDa(data.price, data.priceUnit) : null,
+        price: data.price ?? null,
         priceUnit: data.priceUnit,
         city: data.city,
         district: data.district || null,

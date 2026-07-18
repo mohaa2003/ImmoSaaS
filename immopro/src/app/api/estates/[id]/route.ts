@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { convertToDa } from '@/lib/utils'
 import { z } from 'zod'
 
 const fullInclude = {
@@ -54,11 +53,7 @@ const updateSchema = z.object({
   functionalityTypeIds: z.array(z.string()).optional(),
   nearbyTypeIds: z.array(z.string()).optional(),
   legalPaperTypeIds: z.array(z.string()).optional(),
-}).partial().refine((data) => {
-  if (data.price == null || !data.priceUnit) return true
-  const max = data.priceUnit === 'MD' ? 99999 : data.priceUnit === 'M' ? 99999999 : 999999999999
-  return data.price <= max
-}, { message: 'Le prix dépasse la limite autorisée pour cette unité' })
+}).partial()
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
@@ -80,11 +75,6 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const updateData: Record<string, unknown> = { ...scalarFields }
     // Fix empty ownerId → null
     updateData.ownerId = (ownerId === '' || ownerId === undefined) ? null : ownerId
-
-    // Convert price to DA if provided with a unit
-    if (updateData.price != null && updateData.priceUnit) {
-      updateData.price = convertToDa(updateData.price as number, updateData.priceUnit as string)
-    }
 
     // Update scalar fields
     await prisma.estate.update({ where: { id }, data: updateData })
