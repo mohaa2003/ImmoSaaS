@@ -80,7 +80,11 @@ async function main() {
     { nameFr: 'Cuisine équipée', nameAr: 'مطبخ مجهز', nameEn: 'Equipped Kitchen', icon: '🍳' },
   ]
   for (const eq of equipments) {
-    await prisma.equipmentType.create({ data: eq }).catch(() => {})
+    await prisma.equipmentType.upsert({
+      where: { nameFr: eq.nameFr },
+      update: { nameAr: eq.nameAr, nameEn: eq.nameEn, icon: eq.icon },
+      create: eq,
+    })
   }
 
   // Functionality types
@@ -93,7 +97,11 @@ async function main() {
     { nameFr: 'Accès PMR', nameAr: 'وصول ذوي الاحتياجات', nameEn: 'Disability Access', icon: '♿' },
   ]
   for (const fn of functionalities) {
-    await prisma.functionalityType.create({ data: fn }).catch(() => {})
+    await prisma.functionalityType.upsert({
+      where: { nameFr: fn.nameFr },
+      update: { nameAr: fn.nameAr, nameEn: fn.nameEn, icon: fn.icon },
+      create: fn,
+    })
   }
 
   // Nearby types
@@ -108,7 +116,11 @@ async function main() {
     { nameFr: 'Banque', nameAr: 'بنك', nameEn: 'Bank', icon: '🏦' },
   ]
   for (const nt of nearbyTypes) {
-    await prisma.nearbyType.create({ data: nt }).catch(() => {})
+    await prisma.nearbyType.upsert({
+      where: { nameFr: nt.nameFr },
+      update: { nameAr: nt.nameAr, nameEn: nt.nameEn, icon: nt.icon },
+      create: nt,
+    })
   }
 
   // Legal paper types
@@ -120,7 +132,11 @@ async function main() {
     { nameFr: 'Titre foncier', nameAr: 'سند الملكية', nameEn: 'Land Title' },
   ]
   for (const lp of legalPapers) {
-    await prisma.legalPaperType.create({ data: lp }).catch(() => {})
+    await prisma.legalPaperType.upsert({
+      where: { nameFr: lp.nameFr },
+      update: { nameAr: lp.nameAr, nameEn: lp.nameEn },
+      create: lp,
+    })
   }
 
   // Sample testimonials
@@ -370,44 +386,92 @@ async function main() {
 
     // Attach some equipment
     if (climType) {
-      await prisma.estateEquipment.create({ data: { estateId: created.id, equipmentTypeId: climType.id } }).catch(() => {})
+      await prisma.estateEquipment.upsert({
+        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: climType.id } },
+        update: {},
+        create: { estateId: created.id, equipmentTypeId: climType.id },
+      }).catch(() => {})
     }
     if (internetType && estate.categoryId !== terrainCat?.id) {
-      await prisma.estateEquipment.create({ data: { estateId: created.id, equipmentTypeId: internetType.id } }).catch(() => {})
+      await prisma.estateEquipment.upsert({
+        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: internetType.id } },
+        update: {},
+        create: { estateId: created.id, equipmentTypeId: internetType.id },
+      }).catch(() => {})
     }
     if (parkingType && estate.categoryId === villaCat?.id) {
-      await prisma.estateEquipment.create({ data: { estateId: created.id, equipmentTypeId: parkingType.id } }).catch(() => {})
+      await prisma.estateEquipment.upsert({
+        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: parkingType.id } },
+        update: {},
+        create: { estateId: created.id, equipmentTypeId: parkingType.id },
+      }).catch(() => {})
     }
     if (poolType && estate.categoryId === villaCat?.id) {
-      await prisma.estateEquipment.create({ data: { estateId: created.id, equipmentTypeId: poolType.id } }).catch(() => {})
+      await prisma.estateEquipment.upsert({
+        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: poolType.id } },
+        update: {},
+        create: { estateId: created.id, equipmentTypeId: poolType.id },
+      }).catch(() => {})
     }
     if (gardenType && estate.categoryId === villaCat?.id) {
-      await prisma.estateEquipment.create({ data: { estateId: created.id, equipmentTypeId: gardenType.id } }).catch(() => {})
+      await prisma.estateEquipment.upsert({
+        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: gardenType.id } },
+        update: {},
+        create: { estateId: created.id, equipmentTypeId: gardenType.id },
+      }).catch(() => {})
     }
     if (elevatorType && (estate.categoryId === appCat?.id || estate.categoryId === bureauCat?.id)) {
-      await prisma.estateEquipment.create({ data: { estateId: created.id, equipmentTypeId: elevatorType.id } }).catch(() => {})
+      await prisma.estateEquipment.upsert({
+        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: elevatorType.id } },
+        update: {},
+        create: { estateId: created.id, equipmentTypeId: elevatorType.id },
+      }).catch(() => {})
     }
 
     // Attach some functionalities
     if (furnishedType && estate.categoryId === studioCat?.id) {
-      await prisma.estateFunctionality.create({ data: { estateId: created.id, functionalityTypeId: furnishedType.id } }).catch(() => {})
+      await prisma.estateFunctionality.upsert({
+        where: { estateId_functionalityTypeId: { estateId: created.id, functionalityTypeId: furnishedType.id } },
+        update: {},
+        create: { estateId: created.id, functionalityTypeId: furnishedType.id },
+      }).catch(() => {})
     }
     if (seaViewType && (estate.categoryId === villaCat?.id || estate.categoryId === terrainCat?.id)) {
-      await prisma.estateFunctionality.create({ data: { estateId: created.id, functionalityTypeId: seaViewType.id } }).catch(() => {})
+      await prisma.estateFunctionality.upsert({
+        where: { estateId_functionalityTypeId: { estateId: created.id, functionalityTypeId: seaViewType.id } },
+        update: {},
+        create: { estateId: created.id, functionalityTypeId: seaViewType.id },
+      }).catch(() => {})
     }
     if (brightType) {
-      await prisma.estateFunctionality.create({ data: { estateId: created.id, functionalityTypeId: brightType.id } }).catch(() => {})
+      await prisma.estateFunctionality.upsert({
+        where: { estateId_functionalityTypeId: { estateId: created.id, functionalityTypeId: brightType.id } },
+        update: {},
+        create: { estateId: created.id, functionalityTypeId: brightType.id },
+      }).catch(() => {})
     }
 
     // Attach some nearby places
     if (schoolType) {
-      await prisma.estateNearby.create({ data: { estateId: created.id, nearbyTypeId: schoolType.id, distance: '500m' } }).catch(() => {})
+      await prisma.estateNearby.upsert({
+        where: { estateId_nearbyTypeId: { estateId: created.id, nearbyTypeId: schoolType.id } },
+        update: { distance: '500m' },
+        create: { estateId: created.id, nearbyTypeId: schoolType.id, distance: '500m' },
+      }).catch(() => {})
     }
     if (supermarketType) {
-      await prisma.estateNearby.create({ data: { estateId: created.id, nearbyTypeId: supermarketType.id, distance: '300m' } }).catch(() => {})
+      await prisma.estateNearby.upsert({
+        where: { estateId_nearbyTypeId: { estateId: created.id, nearbyTypeId: supermarketType.id } },
+        update: { distance: '300m' },
+        create: { estateId: created.id, nearbyTypeId: supermarketType.id, distance: '300m' },
+      }).catch(() => {})
     }
     if (hospitalType && estate.categoryId === villaCat?.id) {
-      await prisma.estateNearby.create({ data: { estateId: created.id, nearbyTypeId: hospitalType.id, distance: '2km' } }).catch(() => {})
+      await prisma.estateNearby.upsert({
+        where: { estateId_nearbyTypeId: { estateId: created.id, nearbyTypeId: hospitalType.id } },
+        update: { distance: '2km' },
+        create: { estateId: created.id, nearbyTypeId: hospitalType.id, distance: '2km' },
+      }).catch(() => {})
     }
   }
 

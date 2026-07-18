@@ -54,7 +54,11 @@ const updateSchema = z.object({
   functionalityTypeIds: z.array(z.string()).optional(),
   nearbyTypeIds: z.array(z.string()).optional(),
   legalPaperTypeIds: z.array(z.string()).optional(),
-}).partial()
+}).partial().refine((data) => {
+  if (data.price == null || !data.priceUnit) return true
+  const max = data.priceUnit === 'MD' ? 99999 : data.priceUnit === 'M' ? 99999999 : 999999999999
+  return data.price <= max
+}, { message: 'Le prix dépasse la limite autorisée pour cette unité' })
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)

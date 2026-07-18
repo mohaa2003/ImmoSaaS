@@ -171,7 +171,7 @@ model Estate {
   owner            Owner?          @relation(fields: [ownerId], references: [id])
   transaction      TransactionType
   status           EstateStatus    @default(AVAILABLE)
-  price            Decimal?        @db.Decimal(12, 2)
+  price            Decimal?        @db.Decimal(15, 2)
   priceUnit        String?         @default("DA")
   city             String
   district         String?
@@ -287,6 +287,7 @@ model EquipmentType {
   createdAt       DateTime           @default(now())
   equipments      EstateEquipment[]
 
+  @@unique([nameFr])
   @@map("equipment_types")
 }
 
@@ -297,6 +298,7 @@ model EstateEquipment {
   equipmentTypeId String
   equipmentType   EquipmentType @relation(fields: [equipmentTypeId], references: [id])
 
+  @@unique([estateId, equipmentTypeId])
   @@map("estate_equipments")
 }
 
@@ -311,6 +313,7 @@ model FunctionalityType {
   createdAt           DateTime              @default(now())
   functionalities     EstateFunctionality[]
 
+  @@unique([nameFr])
   @@map("functionality_types")
 }
 
@@ -321,6 +324,7 @@ model EstateFunctionality {
   functionalityTypeId String
   functionalityType   FunctionalityType @relation(fields: [functionalityTypeId], references: [id])
 
+  @@unique([estateId, functionalityTypeId])
   @@map("estate_functionalities")
 }
 
@@ -335,6 +339,7 @@ model NearbyType {
   createdAt    DateTime       @default(now())
   nearbyPlaces EstateNearby[]
 
+  @@unique([nameFr])
   @@map("nearby_types")
 }
 
@@ -346,6 +351,7 @@ model EstateNearby {
   nearbyType   NearbyType @relation(fields: [nearbyTypeId], references: [id])
   distance     String?
 
+  @@unique([estateId, nearbyTypeId])
   @@map("estate_nearby")
 }
 
@@ -359,6 +365,7 @@ model LegalPaperType {
   createdAt    DateTime           @default(now())
   legalPapers  EstateLegalPaper[]
 
+  @@unique([nameFr])
   @@map("legal_paper_types")
 }
 
@@ -370,6 +377,7 @@ model EstateLegalPaper {
   legalPaperType   LegalPaperType @relation(fields: [legalPaperTypeId], references: [id])
   isAvailable      Boolean        @default(true)
 
+  @@unique([estateId, legalPaperTypeId])
   @@map("estate_legal_papers")
 }
 

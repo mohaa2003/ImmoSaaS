@@ -340,6 +340,7 @@ export default function EstateForm({
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
                     min="0"
+                    max={form.priceUnit === 'MD' ? 99999 : form.priceUnit === 'M' ? 99999999 : 999999999999}
                     className="input-field flex-1"
                     placeholder="ex: 2500"
                   />

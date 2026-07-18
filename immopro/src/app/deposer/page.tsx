@@ -327,6 +327,7 @@ export default function DeposerPage() {
                         className="input-field flex-1"
                         placeholder="ex: 2500"
                         min="0"
+                        max={form.priceUnit === 'MD' ? 99999 : form.priceUnit === 'M' ? 99999999 : 999999999999}
                       />
                       <select
                         value={form.priceUnit}

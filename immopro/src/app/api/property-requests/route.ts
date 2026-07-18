@@ -18,6 +18,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Champs requis manquants (description min. 20 caractères, superficie, lien Google Maps)' }, { status: 400 })
     }
 
+    if (price != null && Number(price) < 0) {
+      return NextResponse.json({ error: 'Le prix ne peut pas être négatif' }, { status: 400 })
+    }
+
     const request = await prisma.propertyRequest.create({
       data: {
         title,
