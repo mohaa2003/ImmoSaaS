@@ -70,7 +70,7 @@
 │  /api/property-requests ──► GET (admin), POST (public)       │
 │  /api/property-requests/[id] ──► PATCH, DELETE (admin)       │
 │  /api/types/* ──► CRUD (equipment, functionality, nearby,    │
-│                       legal, property)                       │
+│                       legal, property, subcategories)          │
 └─────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────┐
@@ -98,7 +98,7 @@
 ```
 immopro/
 ├── prisma/
-│   ├── schema.prisma          # 23 models, trilingual, dynamic attributes with TypeCategory grouping
+│   ├── schema.prisma          # 24 models, trilingual, dynamic attributes with TypeCategory + TypeSubCategory grouping
 │   └── seed.ts                # Seed data (admin, categories, types, testimonials)
 │
 ├── src/
@@ -427,6 +427,25 @@ RBAC Rules:
 | "MD centimes" → "MD Cts" in `formatPrice()` | `lib/utils.ts` | ✅ Updated |
 | Price unit dropdown: "M centimes" → "M Cts", "MD centimes" → "MD Cts" | `EstateForm.tsx`, `deposer/page.tsx` | ✅ Updated |
 | Property-requests fmt(): "M centimes" → "M Cts", "MD centimes" → "MD Cts" | `admin/property-requests/page.tsx` | ✅ Updated |
+
+### Fix Custom Type Categories in Estate Form + Sub-Categories System ✅
+| Task | File | Status |
+|------|------|--------|
+| Fix: all PropertyTypes shown in estate form (remove estate-category filter) | `components/admin/EstateForm.tsx` | ✅ Fixed |
+| `TypeSubCategory` model with `categoryId` FK, one-level depth | `prisma/schema.prisma` | ✅ Created |
+| `subCategoryId` FK on all 5 type models (PropertyType, EquipmentType, FunctionalityType, NearbyType, LegalPaperType) | `prisma/schema.prisma` | ✅ Added |
+| DB schema pushed to Neon | Neon DB | ✅ Pushed |
+| Sub-category CRUD API: GET/POST `/api/types/subcategories` | `api/types/subcategories/route.ts` | ✅ Created |
+| Sub-category PATCH/DELETE `/api/types/subcategories/[id]` | `api/types/subcategories/[id]/route.ts` | ✅ Created |
+| Categories GET includes `subCategories` with nested items | `api/types/categories/route.ts` | ✅ Updated |
+| All 5 type POST endpoints accept `subCategoryId` | `api/types/*/route.ts` | ✅ Updated |
+| Types page: create/rename/delete sub-categories per category | `admin/types/page.tsx` | ✅ Implemented |
+| Types page: reorder sub-categories (ArrowUp/ArrowDown) | `admin/types/page.tsx` | ✅ Implemented |
+| Types page: move items between sub-categories | `admin/types/page.tsx` | ✅ Implemented |
+| Types page: items grouped by sub-category with "Non classé" for ungrouped | `admin/types/page.tsx` | ✅ Implemented |
+| Estate form: group PropertyTypes by sub-category | `components/admin/EstateForm.tsx` | ✅ Implemented |
+| Estate form: group equipment/functionality/nearby/legal by sub-category | `components/admin/EstateForm.tsx` | ✅ Implemented |
+| Deposer form: `TypeItem` interface includes `subCategoryId`/`subCategory` | `app/deposer/page.tsx` | ✅ Added |
 
 ## [ORPHANS & PENDING]
 
