@@ -109,7 +109,7 @@ export default async function EstateDetailPage({ params }: Props) {
                   <span className="text-sm">{[estate.district, estate.city].filter(Boolean).join(', ')}</span>
                 </div>
                 <div className="mt-4">
-                  <span className="text-3xl font-bold text-green-700">{formatPrice(Number(estate.price), estate.priceUnit, locale)}</span>
+                  <span className="text-3xl font-bold text-green-700">{formatPrice(Number(estate.price), null, locale)}</span>
                   {estate.transaction === 'RENT' && estate.price != null && <span className="text-gray-400 text-sm ml-1">/mois</span>}
                 </div>
               </div>

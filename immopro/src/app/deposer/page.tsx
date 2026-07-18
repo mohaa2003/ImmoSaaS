@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect'
-import { convertToDa } from '@/lib/utils'
+import { convertToDa, convertFromDa } from '@/lib/utils'
 
 interface Category { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null }
 interface TypeItem { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null; valueType?: string; estateCategories?: Array<{ categoryId: string }> }
@@ -331,7 +331,12 @@ export default function DeposerPage() {
                       />
                       <select
                         value={form.priceUnit}
-                        onChange={(e) => update('priceUnit', e.target.value)}
+                        onChange={(e) => {
+                          const newUnit = e.target.value;
+                          const daValue = form.price ? convertToDa(parseFloat(form.price), form.priceUnit) : 0;
+                          const converted = convertFromDa(daValue, newUnit);
+                          setForm((prev) => ({ ...prev, priceUnit: newUnit, price: converted ? String(converted) : prev.price }));
+                        }}
                         className="input-field w-40"
                       >
                         <option value="DA">DA (Dinars)</option>

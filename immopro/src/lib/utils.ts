@@ -34,11 +34,18 @@ export function formatPrice(price: number | string | null | undefined, unit?: st
     if (locale === 'en') return 'Negotiable'
     return 'À négocier'
   }
+  let displayUnit = unit
+  if (!displayUnit) {
+    if (num >= 10000000) displayUnit = 'MD'
+    else if (num >= 10000) displayUnit = 'M'
+    else displayUnit = 'DA'
+  }
+  const displayValue = convertFromDa(num, displayUnit)
   const formatted = new Intl.NumberFormat('fr-DZ', {
     minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num)
-  const unitLabel = unit === 'M' ? ' M centimes' : unit === 'MD' ? ' MD centimes' : ' DA'
+    maximumFractionDigits: displayUnit === 'DA' ? 0 : 2,
+  }).format(displayValue)
+  const unitLabel = displayUnit === 'M' ? ' M centimes' : displayUnit === 'MD' ? ' MD centimes' : ' DA'
   return formatted + unitLabel
 }
 

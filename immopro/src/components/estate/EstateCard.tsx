@@ -129,7 +129,7 @@ export default function EstateCard({ estate, compact = false }: EstateCardProps)
           <div className="mt-auto flex items-end justify-between">
             <div>
               <span className="font-display text-xl font-bold text-brand-700">
-                {formatPrice(estate.price, estate.priceUnit, locale)}
+                {formatPrice(estate.price, null, locale)}
               </span>
               {isRent && estate.price != null && (estate.price as number) > 0 && (
                 <span className="text-neutral-400 text-sm ml-1">/{t('month')}</span>

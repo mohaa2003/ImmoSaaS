@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Upload, X, Plus, Loader2, Building2 } from 'lucide-react';
-import { convertToDa } from '@/lib/utils';
+import { convertToDa, convertFromDa } from '@/lib/utils';
 import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect';
 
 interface Owner { id: string; name: string }
@@ -48,7 +48,7 @@ export default function EstateForm({
     ownerId: (estate?.ownerId as string) || '',
     transaction: (estate?.transaction as string) || 'SALE',
     status: (estate?.status as string) || 'AVAILABLE',
-    price: String((estate?.price as number) || ''),
+    price: estate?.price ? String(convertFromDa(estate.price as number, (estate?.priceUnit as string) || 'DA')) : '',
     priceUnit: (estate?.priceUnit as string) || 'DA',
     negotiatePrice: !estate?.price,
     city: (estate?.city as string) || '',
@@ -344,9 +344,14 @@ export default function EstateForm({
                     className="input-field flex-1"
                     placeholder="ex: 2500"
                   />
-                  <select
+                   <select
                     value={form.priceUnit}
-                    onChange={(e) => setForm({ ...form, priceUnit: e.target.value })}
+                    onChange={(e) => {
+                      const newUnit = e.target.value;
+                      const daValue = form.price ? convertToDa(parseFloat(form.price), form.priceUnit) : 0;
+                      const converted = convertFromDa(daValue, newUnit);
+                      setForm({ ...form, priceUnit: newUnit, price: converted ? String(converted) : form.price });
+                    }}
                     className="input-field w-44"
                   >
                     <option value="DA">DA (Dinars)</option>
