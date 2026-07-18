@@ -14,8 +14,8 @@ export async function POST(req: NextRequest) {
       data,
     } = body
 
-    if (!title || !transaction || !city || !ownerName || !ownerPhone || !description || description.trim().length < 20 || !surface || !locationUrl) {
-      return NextResponse.json({ error: 'Champs requis manquants (description min. 20 caractères, superficie, lien Google Maps)' }, { status: 400 })
+    if (!title || !transaction || !city || !ownerName || !ownerPhone || !description || description.trim().length < 20 || !surface) {
+      return NextResponse.json({ error: 'Champs requis manquants (description min. 20 caractères, superficie)' }, { status: 400 })
     }
 
     if (price != null && Number(price) < 0) {

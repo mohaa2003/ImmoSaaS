@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, Pencil, ArrowRightLeft } from 'lucide-react';
+import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, Pencil, ArrowRightLeft, ArrowUp, ArrowDown } from 'lucide-react';
 
 interface TypeItem {
   id: string;
@@ -8,6 +8,7 @@ interface TypeItem {
   nameAr?: string;
   nameEn?: string;
   valueType?: string;
+  unit?: string;
   estateCategories?: Array<{ id: string; categoryId: string; category: { id: string; nameFr: string } }>;
 }
 
@@ -118,6 +119,28 @@ export default function AdminTypesPage() {
     fetchCategories()
   }
 
+  const handleReorderCategory = async (catId: string, direction: 'up' | 'down') => {
+    const idx = categories.findIndex(c => c.id === catId)
+    if (idx < 0) return
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1
+    if (swapIdx < 0 || swapIdx >= categories.length) return
+    const a = categories[idx]
+    const b = categories[swapIdx]
+    await Promise.all([
+      fetch(`/api/types/categories/${a.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: b.order }),
+      }),
+      fetch(`/api/types/categories/${b.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: a.order }),
+      }),
+    ])
+    fetchCategories()
+  }
+
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
@@ -165,6 +188,7 @@ export default function AdminTypesPage() {
               estateCategories={estateCategories}
               onRefresh={fetchCategories}
               onDeleteCategory={handleDeleteCategory}
+              onReorder={handleReorderCategory}
             />
           ))}
           {categories.length === 0 && (
@@ -182,12 +206,14 @@ function CategorySection({
   estateCategories,
   onRefresh,
   onDeleteCategory,
+  onReorder,
 }: {
   category: TypeCategory;
   categories: TypeCategory[];
   estateCategories: EstateCategory[];
   onRefresh: () => void;
   onDeleteCategory: (cat: TypeCategory) => void;
+  onReorder: (catId: string, direction: 'up' | 'down') => void;
 }) {
   const [expanded, setExpanded] = useState(false)
   const [items, setItems] = useState<TypeItem[]>(getItemsForCategory(category))
@@ -196,10 +222,13 @@ function CategorySection({
   const [saving, setSaving] = useState(false)
   const [movingId, setMovingId] = useState<string | null>(null)
   const [newValueType, setNewValueType] = useState('text')
+  const [newUnit, setNewUnit] = useState('')
+  const [newCategoryIds, setNewCategoryIds] = useState<string[]>([])
   const [addError, setAddError] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [editValueType, setEditValueType] = useState('text')
+  const [editUnit, setEditUnit] = useState('')
   const [editSaving, setEditSaving] = useState(false)
 
   const isPropertyCategory = category.slug === 'propriete-de-bien'
@@ -217,6 +246,10 @@ function CategorySection({
     const body: Record<string, unknown> = { nameFr: newName, nameAr: '', nameEn: '', categoryId: category.id }
     if (isPropertyCategory) {
       body.valueType = newValueType
+      body.unit = newUnit || null
+      if (newCategoryIds.length > 0) {
+        body.categoryIds = newCategoryIds
+      }
     }
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -228,6 +261,8 @@ function CategorySection({
       setItems(prev => [...prev, item])
       setNewName('')
       setNewValueType('text')
+      setNewUnit('')
+      setNewCategoryIds([])
       setShowAddForm(false)
     } else {
       const data = await res.json()
@@ -295,12 +330,14 @@ function CategorySection({
     setEditingId(item.id)
     setEditName(item.nameFr)
     setEditValueType(item.valueType || 'text')
+    setEditUnit((item as any).unit || '')
   }
 
   const cancelEdit = () => {
     setEditingId(null)
     setEditName('')
     setEditValueType('text')
+    setEditUnit('')
   }
 
   const handleSaveEdit = async (item: TypeItem) => {
@@ -309,6 +346,7 @@ function CategorySection({
     const body: Record<string, unknown> = { nameFr: editName }
     if (isPropertyCategory) {
       body.valueType = editValueType
+      body.unit = editUnit || null
     }
     const res = await fetch(`${endpoint}/${item.id}`, {
       method: 'PATCH',
@@ -337,14 +375,32 @@ function CategorySection({
             <span className="text-xs text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Système</span>
           )}
         </div>
-        {!category.isSystem && (
+        <div className="flex items-center gap-1">
           <button
-            onClick={(e) => { e.stopPropagation(); onDeleteCategory(category) }}
-            className="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+            onClick={(e) => { e.stopPropagation(); onReorder(category.id, 'up') }}
+            disabled={categories[0]?.id === category.id}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            title="Monter"
           >
-            <Trash2 className="w-4 h-4" />
+            <ArrowUp className="w-4 h-4" />
           </button>
-        )}
+          <button
+            onClick={(e) => { e.stopPropagation(); onReorder(category.id, 'down') }}
+            disabled={categories[categories.length - 1]?.id === category.id}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            title="Descendre"
+          >
+            <ArrowDown className="w-4 h-4" />
+          </button>
+          {!category.isSystem && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onDeleteCategory(category) }}
+              className="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {expanded && (
@@ -374,15 +430,28 @@ function CategorySection({
                   autoFocus
                 />
                 {isPropertyCategory && (
-                  <select
-                    value={newValueType}
-                    onChange={e => setNewValueType(e.target.value)}
-                    className="input-field w-32 text-sm"
-                  >
-                    <option value="text">Texte</option>
-                    <option value="number">Nombre</option>
-                    <option value="date">Année</option>
-                  </select>
+                  <>
+                    <select
+                      value={newValueType}
+                      onChange={e => setNewValueType(e.target.value)}
+                      className="input-field w-32 text-sm"
+                    >
+                      <option value="text">Texte</option>
+                      <option value="number">Nombre</option>
+                      <option value="date">Année</option>
+                    </select>
+                    {newValueType === 'number' && (
+                      <select
+                        value={newUnit}
+                        onChange={e => setNewUnit(e.target.value)}
+                        className="input-field w-28 text-sm"
+                      >
+                        <option value="">Sans unité</option>
+                        <option value="m">m</option>
+                        <option value="m²">m²</option>
+                      </select>
+                    )}
+                  </>
                 )}
                 <button type="submit" disabled={saving} className="p-2 rounded-lg bg-green-600 text-white hover:bg-green-700">
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
@@ -391,6 +460,34 @@ function CategorySection({
                   <X className="w-4 h-4" />
                 </button>
               </form>
+              {isPropertyCategory && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {estateCategories.map(ec => {
+                    const checked = newCategoryIds.includes(ec.id)
+                    return (
+                      <label
+                        key={ec.id}
+                        className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs border cursor-pointer transition-colors ${
+                          checked
+                            ? 'bg-green-50 border-green-300 text-green-700'
+                            : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            setNewCategoryIds(prev => prev.includes(ec.id) ? prev.filter(id => id !== ec.id) : [...prev, ec.id])
+                          }}
+                          className="sr-only"
+                        />
+                        {checked && <Check className="w-3 h-3" />}
+                        {ec.nameFr}
+                      </label>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -419,6 +516,17 @@ function CategorySection({
                             <option value="number">Nombre</option>
                             <option value="date">Année</option>
                           </select>
+                          {editValueType === 'number' && (
+                            <select
+                              value={editUnit}
+                              onChange={e => setEditUnit(e.target.value)}
+                              className="input-field w-28 text-sm"
+                            >
+                              <option value="">Sans unité</option>
+                              <option value="m">m</option>
+                              <option value="m²">m²</option>
+                            </select>
+                          )}
                           <button
                             onClick={() => handleSaveEdit(item)}
                             disabled={editSaving}
@@ -465,7 +573,7 @@ function CategorySection({
                             <span className="font-medium text-sm text-gray-900">{item.nameFr}</span>
                             {item.valueType && item.valueType !== 'text' && (
                               <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
-                                {item.valueType === 'number' ? 'Nombre' : 'Année'}
+                                {item.valueType === 'number' ? `Nombre${item.unit ? ` (${item.unit})` : ''}` : 'Année'}
                               </span>
                             )}
                           </div>

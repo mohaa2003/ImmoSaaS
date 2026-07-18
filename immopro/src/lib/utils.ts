@@ -45,7 +45,7 @@ export function formatPrice(price: number | string | null | undefined, unit?: st
     minimumFractionDigits: 0,
     maximumFractionDigits: displayUnit === 'DA' ? 0 : 2,
   }).format(displayValue)
-  const unitLabel = displayUnit === 'M' ? ' M centimes' : displayUnit === 'MD' ? ' MD centimes' : ' DA'
+  const unitLabel = displayUnit === 'M' ? ' M Cts' : displayUnit === 'MD' ? ' MD Cts' : ' DA'
   return formatted + unitLabel
 }
 

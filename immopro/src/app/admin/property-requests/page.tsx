@@ -93,7 +93,7 @@ export default function AdminPropertyRequestsPage() {
   const fmt = (n: number | null, unit?: string | null) => {
     if (n == null) return 'À négocier'
     const formatted = n.toLocaleString('fr-DZ')
-    const suffix = unit === 'M' ? ' M centimes' : unit === 'MD' ? ' MD centimes' : ' DA'
+    const suffix = unit === 'M' ? ' M Cts' : unit === 'MD' ? ' MD Cts' : ' DA'
     return formatted + suffix
   }
 

@@ -106,7 +106,7 @@ const estateSchema = z.object({
   city: z.string().min(1, 'La ville est requise'),
   district: z.string().optional().nullable(),
   address: z.string().optional().default(''),
-  locationUrl: z.string().url('Le lien Google Maps est requis').nullable().refine((v) => v !== null && v !== '', 'Le lien Google Maps est requis'),
+  locationUrl: z.string().optional().nullable(),
   videoUrl: z.string().optional().nullable(),
   surface: z.number().positive('La superficie est requise'),
   featured: z.boolean().optional().default(false),

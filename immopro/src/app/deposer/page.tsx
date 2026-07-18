@@ -145,7 +145,7 @@ export default function DeposerPage() {
     })
   }
 
-  const step1Valid = form.title.trim() && form.city.trim() && form.transaction && form.description.trim().length >= 20 && form.surface.trim() && form.locationUrl.trim()
+  const step1Valid = form.title.trim() && form.city.trim() && form.transaction && form.description.trim().length >= 20 && form.surface.trim()
   const step2Valid = true
   const step3Valid = form.ownerName.trim() && form.ownerPhone.trim()
   const canProceed = step === 1 ? step1Valid : step === 2 ? step2Valid : step3Valid
@@ -340,8 +340,8 @@ export default function DeposerPage() {
                         className="input-field w-40"
                       >
                         <option value="DA">DA (Dinars)</option>
-                        <option value="M">M centimes</option>
-                        <option value="MD">MD centimes</option>
+                        <option value="M">M Cts</option>
+                        <option value="MD">MD Cts</option>
                       </select>
                     </div>
                   )}
@@ -379,7 +379,7 @@ export default function DeposerPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">{t('locationUrlLabel')} *</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">{t('locationUrlLabel')}</label>
                 <input
                   type="url"
                   value={form.locationUrl}

@@ -8,7 +8,7 @@ import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect';
 
 interface Owner { id: string; name: string }
 interface Category { id: string; nameFr: string }
-interface PropType { id: string; nameFr: string; valueType?: string; estateCategories?: Array<{ categoryId: string }> }
+interface PropType { id: string; nameFr: string; valueType?: string; unit?: string | null; estateCategories?: Array<{ categoryId: string }> }
 interface EquipType { id: string; nameFr: string }
 interface FuncType { id: string; nameFr: string }
 interface NearbyType { id: string; nameFr: string }
@@ -355,8 +355,8 @@ export default function EstateForm({
                     className="input-field w-44"
                   >
                     <option value="DA">DA (Dinars)</option>
-                    <option value="M">M centimes</option>
-                    <option value="MD">MD centimes</option>
+                    <option value="M">M Cts</option>
+                    <option value="MD">MD Cts</option>
                   </select>
                 </div>
               )}
@@ -393,12 +393,11 @@ export default function EstateForm({
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Lien Google Maps *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Lien Google Maps</label>
               <input
                 type="url"
                 value={form.locationUrl}
                 onChange={(e) => setForm({ ...form, locationUrl: e.target.value })}
-                required
                 className="input-field"
                 placeholder="https://maps.google.com/?q=..."
               />
@@ -503,14 +502,19 @@ export default function EstateForm({
                     {item.nameFr}
                   </button>
                   {selected && (
-                    <input
-                      type={item.valueType === 'number' ? 'number' : item.valueType === 'date' ? 'number' : 'text'}
-                      value={propertyValues[item.id] || ''}
-                      onChange={(e) => setPropertyValues((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                      className="flex-1 min-w-0 input-field text-sm"
-                      placeholder={item.valueType === 'number' ? 'Ex: 3' : item.valueType === 'date' ? 'Ex: 2020' : 'Valeur...'}
-                      min={item.valueType === 'number' ? '0' : undefined}
-                    />
+                    <div className="flex items-center gap-1 flex-1 min-w-0">
+                      <input
+                        type={item.valueType === 'number' ? 'number' : item.valueType === 'date' ? 'number' : 'text'}
+                        value={propertyValues[item.id] || ''}
+                        onChange={(e) => setPropertyValues((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                        className="flex-1 min-w-0 input-field text-sm"
+                        placeholder={item.valueType === 'number' ? 'Ex: 3' : item.valueType === 'date' ? 'Ex: 2020' : 'Valeur...'}
+                        min={item.valueType === 'number' ? '0' : undefined}
+                      />
+                      {item.valueType === 'number' && item.unit && (
+                        <span className="text-xs text-gray-500 whitespace-nowrap">{item.unit}</span>
+                      )}
+                    </div>
                   )}
                 </div>
               );
