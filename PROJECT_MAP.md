@@ -372,6 +372,22 @@ RBAC Rules:
 | EstateGallery: single image spans full width (no 2-col grid) | `components/estate/EstateGallery.tsx` | ✅ Fixed |
 | i18n: FR "À négocier", EN "Negotiable", AR "قابل للتفاوض" in formatPrice | `lib/utils.ts` | ✅ Integrated |
 
+### Bug Fixes — Duplicate Types + Price Overflow ✅
+| Task | File | Status |
+|------|------|--------|
+| `@@unique([nameFr])` on EquipmentType, FunctionalityType, NearbyType, LegalPaperType | `prisma/schema.prisma` | ✅ Added |
+| `@@unique([estateId, equipmentTypeId])` on EstateEquipment | `prisma/schema.prisma` | ✅ Added |
+| `@@unique([estateId, functionalityTypeId])` on EstateFunctionality | `prisma/schema.prisma` | ✅ Added |
+| `@@unique([estateId, nearbyTypeId])` on EstateNearby | `prisma/schema.prisma` | ✅ Added |
+| `@@unique([estateId, legalPaperTypeId])` on EstateLegalPaper | `prisma/schema.prisma` | ✅ Added |
+| Clean existing duplicate records from DB via raw SQL | `scripts/dedup-types.sql` | ✅ Executed |
+| Seed: bare `.create().catch()` → `upsert()` for all 4 type models | `prisma/seed.ts` | ✅ Fixed |
+| Seed: bare `.create().catch()` → `upsert()` for all 3 junction tables | `prisma/seed.ts` | ✅ Fixed |
+| Price Decimal precision: `(12, 2)` → `(15, 2)` (max ~999B DA) | `prisma/schema.prisma` | ✅ Increased |
+| Frontend: `max` attribute on price inputs based on unit (MD≤99999, M≤99999999) | `EstateForm.tsx`, `deposer/page.tsx` | ✅ Added |
+| Backend: Zod `.refine()` max validation on estate POST/PATCH schemas | `api/estates/route.ts`, `api/estates/[id]/route.ts` | ✅ Added |
+| Backend: negative price check on property request POST | `api/property-requests/route.ts` | ✅ Added |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
