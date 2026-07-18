@@ -388,6 +388,19 @@ RBAC Rules:
 | Backend: Zod `.refine()` max validation on estate POST/PATCH schemas | `api/estates/route.ts`, `api/estates/[id]/route.ts` | ✅ Added |
 | Backend: negative price check on property request POST | `api/property-requests/route.ts` | ✅ Added |
 
+### Bug Fixes — Double Conversion + Price Display ✅
+| Task | File | Status |
+|------|------|--------|
+| Remove double price conversion: frontend already calls `convertToDa()` | `api/estates/route.ts`, `api/estates/[id]/route.ts` | ✅ Removed |
+| Remove broken Zod `.refine()` (validated DA value against raw unit limits) | `api/estates/route.ts`, `api/estates/[id]/route.ts` | ✅ Removed |
+| Remove unused `convertToDa` imports from API routes | `api/estates/route.ts`, `api/estates/[id]/route.ts` | ✅ Removed |
+| EstateForm: init price with `convertFromDa()` so edit shows value in stored unit | `components/admin/EstateForm.tsx` | ✅ Fixed |
+| EstateForm: unit dropdown converts price on change (old→DA→new) | `components/admin/EstateForm.tsx` | ✅ Added |
+| Deposer form: unit dropdown converts price on change | `app/deposer/page.tsx` | ✅ Added |
+| `formatPrice()`: auto-detect best unit (≥10M DA→MD, ≥10K DA→M, else DA) | `lib/utils.ts` | ✅ Updated |
+| EstateCard: public display uses auto-detection (no explicit priceUnit) | `components/estate/EstateCard.tsx` | ✅ Updated |
+| Estate detail: public display uses auto-detection (no explicit priceUnit) | `app/estate/[slug]/page.tsx` | ✅ Updated |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
