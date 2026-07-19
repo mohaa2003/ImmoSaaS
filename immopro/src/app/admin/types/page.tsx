@@ -21,6 +21,11 @@ interface TypeSubCategory {
   nameEn?: string;
   order: number;
   categoryId: string;
+  properties?: TypeItem[];
+  equipmentTypes?: TypeItem[];
+  functionalityTypes?: TypeItem[];
+  nearbyTypes?: TypeItem[];
+  legalPaperTypes?: TypeItem[];
 }
 
 interface TypeCategory {
@@ -82,6 +87,22 @@ function getEndpointForCategory(cat: TypeCategory): string {
   if (cat.nearbyTypes?.length) return ENDPOINT_MAP.nearbyTypes
   if (cat.legalPaperTypes?.length) return ENDPOINT_MAP.legalPaperTypes
   return ENDPOINT_MAP.equipmentTypes
+}
+
+function getItemEndpoint(cat: TypeCategory, itemId: string): string {
+  if (cat.properties?.some(p => p.id === itemId)) return ENDPOINT_MAP.properties
+  if (cat.equipmentTypes?.some(e => e.id === itemId)) return ENDPOINT_MAP.equipmentTypes
+  if (cat.functionalityTypes?.some(f => f.id === itemId)) return ENDPOINT_MAP.functionalityTypes
+  if (cat.nearbyTypes?.some(n => n.id === itemId)) return ENDPOINT_MAP.nearbyTypes
+  if (cat.legalPaperTypes?.some(l => l.id === itemId)) return ENDPOINT_MAP.legalPaperTypes
+  for (const sc of cat.subCategories || []) {
+    if (sc.properties?.some(p => p.id === itemId)) return ENDPOINT_MAP.properties
+    if (sc.equipmentTypes?.some(e => e.id === itemId)) return ENDPOINT_MAP.equipmentTypes
+    if (sc.functionalityTypes?.some(f => f.id === itemId)) return ENDPOINT_MAP.functionalityTypes
+    if (sc.nearbyTypes?.some(n => n.id === itemId)) return ENDPOINT_MAP.nearbyTypes
+    if (sc.legalPaperTypes?.some(l => l.id === itemId)) return ENDPOINT_MAP.legalPaperTypes
+  }
+  return getEndpointForCategory(cat)
 }
 
 export default function AdminTypesPage() {
@@ -298,7 +319,8 @@ function CategorySection({
 
   const handleDeleteItem = async (itemId: string) => {
     if (!confirm('Supprimer cet attribut ? Cette action est irréversible.')) return
-    const res = await fetch(`${endpoint}/${itemId}`, { method: 'DELETE' })
+    const itemEndpoint = getItemEndpoint(category, itemId)
+    const res = await fetch(`${itemEndpoint}/${itemId}`, { method: 'DELETE' })
     if (res.ok) {
       setItems(prev => prev.filter(i => i.id !== itemId))
     } else {
@@ -316,7 +338,8 @@ function CategorySection({
       ? currentCatIds.filter(id => id !== estateCatId)
       : [...currentCatIds, estateCatId]
 
-    const res = await fetch(`${endpoint}/${itemId}`, {
+    const itemEndpoint = getItemEndpoint(category, itemId)
+    const res = await fetch(`${itemEndpoint}/${itemId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ categoryIds: newCatIds }),
@@ -352,7 +375,8 @@ function CategorySection({
       body.unit = editUnit || null
     }
     body.subCategoryId = editSubCategoryId || null
-    const res = await fetch(`${endpoint}/${item.id}`, {
+    const itemEndpoint = getItemEndpoint(category, item.id)
+    const res = await fetch(`${itemEndpoint}/${item.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -391,7 +415,8 @@ function CategorySection({
   }
 
   const handleMoveItemToSubCategory = async (itemId: string, targetSubCatId: string) => {
-    const res = await fetch(`${endpoint}/${itemId}`, {
+    const itemEndpoint = getItemEndpoint(category, itemId)
+    const res = await fetch(`${itemEndpoint}/${itemId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ subCategoryId: targetSubCatId || null }),
@@ -399,16 +424,27 @@ function CategorySection({
     if (res.ok) {
       const updated = await res.json()
       setItems(prev => prev.map(i => i.id === itemId ? updated : i))
+    } else {
+      let msg = 'Erreur lors du déplacement'
+      try { const data = await res.json(); msg = data.error || msg } catch {}
+      alert(msg)
     }
     setMovingId(null)
   }
 
   const handleMoveItemToCategory = async (itemId: string, targetCategoryId: string) => {
-    await fetch(`${endpoint}/${itemId}`, {
+    const itemEndpoint = getItemEndpoint(category, itemId)
+    const res = await fetch(`${itemEndpoint}/${itemId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ categoryId: targetCategoryId, subCategoryId: null }),
     })
+    if (!res.ok) {
+      let msg = 'Erreur lors du déplacement'
+      try { const data = await res.json(); msg = data.error || msg } catch {}
+      alert(msg)
+      return
+    }
     setMoveCategoryId(null)
     onRefresh()
   }
