@@ -988,7 +988,7 @@ function PropertyItemRow({
                   autoFocus
                 >
                   <option value="">Choisir une catégorie…</option>
-                  {categories.filter(c => c.id !== category.id).map(c => (
+                  {categories.filter(c => c.id !== category.id && c.slug !== 'propriete-de-bien').map(c => (
                     <option key={c.id} value={c.id}>{c.nameFr}</option>
                   ))}
                 </select>
@@ -1103,7 +1103,7 @@ function ChipItemRow({
           autoFocus
         >
           <option value="">Choisir une catégorie…</option>
-          {categories.filter(c => c.id !== category.id).map(c => (
+          {categories.filter(c => c.id !== category.id && c.slug !== 'propriete-de-bien').map(c => (
             <option key={c.id} value={c.id}>{c.nameFr}</option>
           ))}
         </select>
