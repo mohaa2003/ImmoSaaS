@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, Pencil, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, Pencil, ArrowUp, ArrowDown, ArrowRightLeft } from 'lucide-react';
 
 interface TypeItem {
   id: string;
@@ -234,6 +234,7 @@ function CategorySection({
   const [newName, setNewName] = useState('')
   const [saving, setSaving] = useState(false)
   const [movingId, setMovingId] = useState<string | null>(null)
+  const [moveCategoryId, setMoveCategoryId] = useState<string | null>(null)
   const [newValueType, setNewValueType] = useState('text')
   const [newUnit, setNewUnit] = useState('')
   const [newCategoryIds, setNewCategoryIds] = useState<string[]>([])
@@ -393,6 +394,19 @@ function CategorySection({
       setItems(prev => prev.map(i => i.id === itemId ? updated : i))
     }
     setMovingId(null)
+  }
+
+  const handleMoveItemToCategory = async (itemId: string, targetCategoryId: string) => {
+    const res = await fetch(`${endpoint}/${itemId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ categoryId: targetCategoryId }),
+    })
+    if (res.ok) {
+      setItems(prev => prev.filter(i => i.id !== itemId))
+    }
+    setMoveCategoryId(null)
+    onRefresh()
   }
 
   const handleReorderSubCategory = async (subCatId: string, direction: 'up' | 'down') => {
@@ -689,11 +703,17 @@ function CategorySection({
                           editSaving={editSaving}
                           subCategories={subCategories}
                           estateCategories={estateCategories}
+                          categories={categories}
+                          category={category}
+                          endpoint={endpoint}
+                          moveCategoryId={moveCategoryId}
+                          setMoveCategoryId={setMoveCategoryId}
                           onStartEdit={startEdit}
                           onCancelEdit={cancelEdit}
                           onSaveEdit={handleSaveEdit}
                           onDeleteItem={handleDeleteItem}
                           onToggleCategory={handleToggleCategory}
+                          onMoveItemToCategory={handleMoveItemToCategory}
                         />
                       ))}
                     </>
@@ -724,11 +744,17 @@ function CategorySection({
                       editSaving={editSaving}
                       subCategories={subCategories}
                       estateCategories={estateCategories}
+                      categories={categories}
+                      category={category}
+                      endpoint={endpoint}
+                      moveCategoryId={moveCategoryId}
+                      setMoveCategoryId={setMoveCategoryId}
                       onStartEdit={startEdit}
                       onCancelEdit={cancelEdit}
                       onSaveEdit={handleSaveEdit}
                       onDeleteItem={handleDeleteItem}
                       onToggleCategory={handleToggleCategory}
+                      onMoveItemToCategory={handleMoveItemToCategory}
                     />
                   ))}
                 </>
@@ -755,8 +781,12 @@ function CategorySection({
                             subCategories={subCategories}
                             categories={categories}
                             category={category}
+                            endpoint={endpoint}
+                            moveCategoryId={moveCategoryId}
+                            setMoveCategoryId={setMoveCategoryId}
                             onDeleteItem={handleDeleteItem}
                             onMoveItemToSubCategory={handleMoveItemToSubCategory}
+                            onMoveItemToCategory={handleMoveItemToCategory}
                           />
                         ))}
                       </div>
@@ -782,8 +812,12 @@ function CategorySection({
                         subCategories={subCategories}
                         categories={categories}
                         category={category}
+                        endpoint={endpoint}
+                        moveCategoryId={moveCategoryId}
+                        setMoveCategoryId={setMoveCategoryId}
                         onDeleteItem={handleDeleteItem}
                         onMoveItemToSubCategory={handleMoveItemToSubCategory}
+                        onMoveItemToCategory={handleMoveItemToCategory}
                       />
                     ))}
                   </div>
@@ -812,11 +846,17 @@ function PropertyItemRow({
   editSaving,
   subCategories,
   estateCategories,
+  categories,
+  category,
+  endpoint,
+  moveCategoryId,
+  setMoveCategoryId,
   onStartEdit,
   onCancelEdit,
   onSaveEdit,
   onDeleteItem,
   onToggleCategory,
+  onMoveItemToCategory,
 }: {
   item: TypeItem;
   editingId: string | null;
@@ -831,11 +871,17 @@ function PropertyItemRow({
   editSaving: boolean;
   subCategories: TypeSubCategory[];
   estateCategories: EstateCategory[];
+  categories: TypeCategory[];
+  category: TypeCategory;
+  endpoint: string;
+  moveCategoryId: string | null;
+  setMoveCategoryId: (v: string | null) => void;
   onStartEdit: (item: TypeItem) => void;
   onCancelEdit: () => void;
   onSaveEdit: (item: TypeItem) => void;
   onDeleteItem: (id: string) => void;
   onToggleCategory: (itemId: string, catId: string) => void;
+  onMoveItemToCategory: (itemId: string, catId: string) => void;
 }) {
   const isEditing = editingId === item.id
   return (
@@ -931,8 +977,31 @@ function PropertyItemRow({
                   {item.valueType === 'number' ? `Nombre${item.unit ? ` (${item.unit})` : ''}` : 'Année'}
                 </span>
               )}
+              {moveCategoryId === item.id ? (
+                <select
+                  className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
+                  onChange={(e) => {
+                    if (e.target.value) onMoveItemToCategory(item.id, e.target.value)
+                    else setMoveCategoryId(null)
+                  }}
+                  onBlur={() => setMoveCategoryId(null)}
+                  autoFocus
+                >
+                  <option value="">Choisir une catégorie…</option>
+                  {categories.filter(c => c.id !== category.id).map(c => (
+                    <option key={c.id} value={c.id}>{c.nameFr}</option>
+                  ))}
+                </select>
+              ) : null}
             </div>
             <div className="flex items-center gap-1">
+              <button
+                onClick={() => setMoveCategoryId(moveCategoryId === item.id ? null : item.id)}
+                className="p-1 text-gray-400 hover:text-purple-600 transition-colors"
+                title="Déplacer vers une autre catégorie"
+              >
+                <ArrowRightLeft className="w-3 h-3" />
+              </button>
               <button
                 onClick={() => onStartEdit(item)}
                 className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
@@ -985,8 +1054,12 @@ function ChipItemRow({
   subCategories,
   categories,
   category,
+  endpoint,
+  moveCategoryId,
+  setMoveCategoryId,
   onDeleteItem,
   onMoveItemToSubCategory,
+  onMoveItemToCategory,
 }: {
   item: TypeItem;
   movingId: string | null;
@@ -994,8 +1067,12 @@ function ChipItemRow({
   subCategories: TypeSubCategory[];
   categories: TypeCategory[];
   category: TypeCategory;
+  endpoint: string;
+  moveCategoryId: string | null;
+  setMoveCategoryId: (v: string | null) => void;
   onDeleteItem: (id: string) => void;
   onMoveItemToSubCategory: (itemId: string, subCatId: string) => void;
+  onMoveItemToCategory: (itemId: string, catId: string) => void;
 }) {
   return (
     <div className="flex items-center gap-1 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-sm text-gray-700 group">
@@ -1015,6 +1092,21 @@ function ChipItemRow({
           ))}
           <option value="">Non classé</option>
         </select>
+      ) : moveCategoryId === item.id ? (
+        <select
+          className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
+          onChange={(e) => {
+            if (e.target.value) onMoveItemToCategory(item.id, e.target.value)
+            else setMoveCategoryId(null)
+          }}
+          onBlur={() => setMoveCategoryId(null)}
+          autoFocus
+        >
+          <option value="">Choisir une catégorie…</option>
+          {categories.filter(c => c.id !== category.id).map(c => (
+            <option key={c.id} value={c.id}>{c.nameFr}</option>
+          ))}
+        </select>
       ) : (
         <>
           {subCategories.length > 0 && (
@@ -1026,6 +1118,13 @@ function ChipItemRow({
               <ArrowDown className="w-3 h-3" />
             </button>
           )}
+          <button
+            onClick={() => setMoveCategoryId(moveCategoryId === item.id ? null : item.id)}
+            className="opacity-0 group-hover:opacity-100 transition-opacity text-gray-400 hover:text-purple-600"
+            title="Déplacer vers une autre catégorie"
+          >
+            <ArrowRightLeft className="w-3 h-3" />
+          </button>
           <button
             onClick={() => onDeleteItem(item.id)}
             className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600"

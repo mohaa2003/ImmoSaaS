@@ -33,6 +33,17 @@ async function getEstate(slug: string) {
   })
 }
 
+async function getTypeCategories() {
+  return prisma.typeCategory.findMany({
+    orderBy: { order: 'asc' },
+    include: {
+      subCategories: {
+        orderBy: { order: 'asc' },
+      },
+    },
+  })
+}
+
 async function getSimilarEstates(estate: NonNullable<Awaited<ReturnType<typeof getEstate>>>) {
   return prisma.estate.findMany({
     where: { categoryId: estate.categoryId, id: { not: estate.id }, status: 'AVAILABLE' },
@@ -45,8 +56,60 @@ async function getSimilarEstates(estate: NonNullable<Awaited<ReturnType<typeof g
   })
 }
 
+type EstateData = NonNullable<Awaited<ReturnType<typeof getEstate>>>
+
+interface GroupedItems {
+  categoryId: string | null
+  categoryName: string
+  properties: EstateData['properties']
+  equipments: EstateData['equipments']
+  functionalities: EstateData['functionalities']
+  nearbyPlaces: EstateData['nearbyPlaces']
+  legalPapers: EstateData['legalPapers']
+}
+
+function groupByTypeCategory(
+  estate: NonNullable<Awaited<ReturnType<typeof getEstate>>>,
+  typeCategories: Awaited<ReturnType<typeof getTypeCategories>>,
+): GroupedItems[] {
+  const groups: GroupedItems[] = []
+
+  for (const tc of typeCategories) {
+    const group: GroupedItems = {
+      categoryId: tc.id,
+      categoryName: tc.nameFr,
+      properties: estate.properties.filter(p => p.propertyType.categoryId === tc.id),
+      equipments: estate.equipments.filter(e => e.equipmentType.categoryId === tc.id),
+      functionalities: estate.functionalities.filter(f => f.functionalityType.categoryId === tc.id),
+      nearbyPlaces: estate.nearbyPlaces.filter(n => n.nearbyType.categoryId === tc.id),
+      legalPapers: estate.legalPapers.filter(l => l.legalPaperType.categoryId === tc.id),
+    }
+    const hasItems = group.properties.length > 0 || group.equipments.length > 0 ||
+      group.functionalities.length > 0 || group.nearbyPlaces.length > 0 || group.legalPapers.length > 0
+    if (hasItems) groups.push(group)
+  }
+
+  const ungrouped: GroupedItems = {
+    categoryId: null,
+    categoryName: 'Autres',
+    properties: estate.properties.filter(p => !p.propertyType.categoryId),
+    equipments: estate.equipments.filter(e => !e.equipmentType.categoryId),
+    functionalities: estate.functionalities.filter(f => !f.functionalityType.categoryId),
+    nearbyPlaces: estate.nearbyPlaces.filter(n => !n.nearbyType.categoryId),
+    legalPapers: estate.legalPapers.filter(l => !l.legalPaperType.categoryId),
+  }
+  const hasUngrouped = ungrouped.properties.length > 0 || ungrouped.equipments.length > 0 ||
+    ungrouped.functionalities.length > 0 || ungrouped.nearbyPlaces.length > 0 || ungrouped.legalPapers.length > 0
+  if (hasUngrouped) groups.push(ungrouped)
+
+  return groups
+}
+
 export default async function EstateDetailPage({ params }: Props) {
-  const estate = await getEstate(params.slug)
+  const [estate, typeCategories] = await Promise.all([
+    getEstate(params.slug),
+    getTypeCategories(),
+  ])
   if (!estate) notFound()
 
   const cookieStore = cookies()
@@ -55,11 +118,14 @@ export default async function EstateDetailPage({ params }: Props) {
 
   await prisma.estate.update({ where: { id: estate.id }, data: { viewCount: { increment: 1 } } })
 
-  const similar = await getSimilarEstates(estate)
-  const settings = await prisma.siteSettings.findMany()
+  const [similar, settings] = await Promise.all([
+    getSimilarEstates(estate),
+    prisma.siteSettings.findMany(),
+  ])
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]))
 
   const transactionLabel = estate.transaction === 'RENT' ? 'À louer' : 'À vendre'
+  const groupedSections = groupByTypeCategory(estate, typeCategories)
 
   return (
     <div className="min-h-screen bg-white">
@@ -191,81 +257,73 @@ export default async function EstateDetailPage({ params }: Props) {
                 </div>
               )}
 
-              {/* Properties */}
-              {estate.properties.length > 0 && (
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Propriétés</h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {estate.properties.map((p) => (
-                      <div key={p.id} className="flex items-center justify-between px-3 py-2 bg-green-50 border border-green-100 rounded-lg text-sm">
-                        <span className="text-green-700 font-medium">{p.propertyType.nameFr}</span>
-                        {p.value && (
-                          <span className="text-green-900 font-bold">{p.value}{p.propertyType.unit ? ` ${p.propertyType.unit}` : ''}</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {/* Grouped by TypeCategory */}
+              {groupedSections.map((group) => (
+                <div key={group.categoryName} className="space-y-4">
+                  <h2 className="text-lg font-semibold text-gray-900 border-b border-gray-100 pb-2">{group.categoryName}</h2>
 
-              {/* Equipment */}
-              {estate.equipments.length > 0 && (
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Équipements</h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {estate.equipments.map((e) => (
-                      <div key={e.id} className="flex items-center gap-2 text-sm text-gray-700">
-                        <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                        {e.equipmentType.nameFr}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                  {/* Properties */}
+                  {group.properties.length > 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {group.properties.map((p) => (
+                        <div key={p.id} className="flex items-center justify-between px-3 py-2 bg-green-50 border border-green-100 rounded-lg text-sm">
+                          <span className="text-green-700 font-medium">{p.propertyType.nameFr}</span>
+                          {p.value && (
+                            <span className="text-green-900 font-bold">{p.value}{p.propertyType.unit ? ` ${p.propertyType.unit}` : ''}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-              {/* Functionalities */}
-              {estate.functionalities.length > 0 && (
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Fonctionnalités</h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {estate.functionalities.map((f) => (
-                      <div key={f.id} className="flex items-center gap-2 text-sm text-gray-700">
-                        <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                        {f.functionalityType.nameFr}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                  {/* Equipment */}
+                  {group.equipments.length > 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {group.equipments.map((e) => (
+                        <div key={e.id} className="flex items-center gap-2 text-sm text-gray-700">
+                          <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                          {e.equipmentType.nameFr}
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-              {/* Nearby */}
-              {estate.nearbyPlaces.length > 0 && (
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900 mb-3">À proximité</h2>
-                  <div className="flex flex-wrap gap-2">
-                    {estate.nearbyPlaces.map((n) => (
-                      <span key={n.id} className="px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-full text-sm text-blue-700">
-                        {n.nearbyType.nameFr}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
+                  {/* Functionalities */}
+                  {group.functionalities.length > 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {group.functionalities.map((f) => (
+                        <div key={f.id} className="flex items-center gap-2 text-sm text-gray-700">
+                          <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                          {f.functionalityType.nameFr}
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-              {/* Legal papers */}
-              {estate.legalPapers.length > 0 && (
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Documents légaux</h2>
-                  <div className="grid grid-cols-2 gap-2">
-                    {estate.legalPapers.map((l) => (
-                      <div key={l.id} className="flex items-center gap-2 text-sm text-gray-700">
-                        <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                        {l.legalPaperType.nameFr}
-                      </div>
-                    ))}
-                  </div>
+                  {/* Nearby */}
+                  {group.nearbyPlaces.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {group.nearbyPlaces.map((n) => (
+                        <span key={n.id} className="px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-full text-sm text-blue-700">
+                          {n.nearbyType.nameFr}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Legal papers */}
+                  {group.legalPapers.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {group.legalPapers.map((l) => (
+                        <div key={l.id} className="flex items-center gap-2 text-sm text-gray-700">
+                          <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                          {l.legalPaperType.nameFr}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+              ))}
 
               {/* Views */}
               <div className="flex items-center gap-1.5 text-sm text-gray-400">
