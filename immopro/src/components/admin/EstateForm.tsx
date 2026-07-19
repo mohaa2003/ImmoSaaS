@@ -1,18 +1,51 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Upload, X, Plus, Loader2, Building2 } from 'lucide-react';
+import { Upload, X, Loader2 } from 'lucide-react';
 import { convertToDa, convertFromDa } from '@/lib/utils';
 import WilayaCommuneSelect from '@/components/ui/WilayaCommuneSelect';
 
 interface Owner { id: string; name: string }
 interface Category { id: string; nameFr: string }
-interface PropType { id: string; nameFr: string; valueType?: string; unit?: string | null; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null; estateCategories?: Array<{ categoryId: string }> }
-interface EquipType { id: string; nameFr: string; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null }
-interface FuncType { id: string; nameFr: string; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null }
-interface NearbyType { id: string; nameFr: string; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null }
-interface LegalType { id: string; nameFr: string; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null }
+
+interface SubCatRef { id: string; nameFr: string }
+interface EstateCatRef { categoryId: string }
+
+interface TypeItemBase {
+  id: string;
+  nameFr: string;
+  subCategoryId?: string | null;
+  subCategory?: SubCatRef | null;
+}
+
+interface TypeItemWithProps extends TypeItemBase {
+  valueType?: string;
+  unit?: string | null;
+  estateCategories?: EstateCatRef[];
+}
+
+interface TypeCategoryData {
+  id: string;
+  nameFr: string;
+  slug: string;
+  isSystem: boolean;
+  order: number;
+  properties: TypeItemWithProps[];
+  equipmentTypes: TypeItemBase[];
+  functionalityTypes: TypeItemBase[];
+  nearbyTypes: TypeItemBase[];
+  legalPaperTypes: TypeItemBase[];
+}
+
+type ModelTag = 'property' | 'equipment' | 'functionality' | 'nearby' | 'legal';
+
+interface MergedItem extends TypeItemBase {
+  _model: ModelTag;
+  valueType?: string;
+  unit?: string | null;
+  estateCategories?: EstateCatRef[];
+}
 
 interface SubCategoryGroup<T> {
   id: string | null;
@@ -20,7 +53,7 @@ interface SubCategoryGroup<T> {
   items: T[];
 }
 
-function groupBySubCategory<T extends { subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null }>(items: T[]): SubCategoryGroup<T>[] {
+function groupBySubCategory<T extends { subCategoryId?: string | null; subCategory?: SubCatRef | null }>(items: T[]): SubCategoryGroup<T>[] {
   const map = new Map<string, SubCategoryGroup<T>>()
   const ungrouped: T[] = []
 
@@ -46,16 +79,11 @@ interface Props {
   estate?: Record<string, unknown>;
   owners: Owner[];
   categories: Category[];
-  propertyTypes: PropType[];
-  equipmentTypes: EquipType[];
-  functionalityTypes: FuncType[];
-  nearbyTypes: NearbyType[];
-  legalPaperTypes: LegalType[];
+  typeCategories: TypeCategoryData[];
 }
 
 export default function EstateForm({
-  estate, owners, categories, propertyTypes,
-  equipmentTypes, functionalityTypes, nearbyTypes, legalPaperTypes
+  estate, owners, categories, typeCategories
 }: Props) {
   const router = useRouter();
   const isEdit = !!estate;
@@ -133,8 +161,6 @@ export default function EstateForm({
     setList((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
   };
 
-  const filteredPropertyTypes = propertyTypes;
-
   const toggleProperty = (id: string) => {
     setPropertyValues((prev) => {
       if (prev[id] !== undefined) {
@@ -145,6 +171,42 @@ export default function EstateForm({
       return { ...prev, [id]: '' };
     });
   };
+
+  const toggleMergedItem = (item: MergedItem) => {
+    switch (item._model) {
+      case 'property': toggleProperty(item.id); break;
+      case 'equipment': toggleItem(selectedEquipment, setSelectedEquipment, item.id); break;
+      case 'functionality': toggleItem(selectedFunctionalities, setSelectedFunctionalities, item.id); break;
+      case 'nearby': toggleItem(selectedNearby, setSelectedNearby, item.id); break;
+      case 'legal': toggleItem(selectedLegalPapers, setSelectedLegalPapers, item.id); break;
+    }
+  };
+
+  const isMergedItemSelected = (item: MergedItem): boolean => {
+    switch (item._model) {
+      case 'property': return propertyValues[item.id] !== undefined;
+      case 'equipment': return selectedEquipment.includes(item.id);
+      case 'functionality': return selectedFunctionalities.includes(item.id);
+      case 'nearby': return selectedNearby.includes(item.id);
+      case 'legal': return selectedLegalPapers.includes(item.id);
+    }
+  };
+
+  const sections = useMemo(() => {
+    return typeCategories.map(cat => {
+      const items: MergedItem[] = [
+        ...(cat.properties || []).map(i => ({ ...i, _model: 'property' as const })),
+        ...(cat.equipmentTypes || []).map(i => ({ ...i, _model: 'equipment' as const })),
+        ...(cat.functionalityTypes || []).map(i => ({ ...i, _model: 'functionality' as const })),
+        ...(cat.nearbyTypes || []).map(i => ({ ...i, _model: 'nearby' as const })),
+        ...(cat.legalPaperTypes || []).map(i => ({ ...i, _model: 'legal' as const })),
+      ];
+      return { id: cat.id, nameFr: cat.nameFr, slug: cat.slug, items };
+    }).filter(section => section.items.length > 0);
+  }, [typeCategories]);
+
+  const propertyTypeSections = sections.filter(s => s.slug === 'propriete-de-bien');
+  const otherSections = sections.filter(s => s.slug !== 'propriete-de-bien');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -502,71 +564,116 @@ export default function EstateForm({
           </div>
         </div>
 
-        {/* Propriétés de bien — with values */}
-        <div className="bg-white rounded-xl border border-gray-100 p-6">
-          <h2 className="font-semibold text-gray-900 mb-4">Propriétés de bien</h2>
-          {!form.categoryId && (
-            <p className="text-sm text-gray-400">Sélectionnez d'abord une catégorie pour afficher les propriétés</p>
-          )}
-          {form.categoryId && filteredPropertyTypes.length === 0 && (
-            <p className="text-sm text-gray-400">Aucune propriété configurée pour cette catégorie</p>
-          )}
-          {form.categoryId && groupBySubCategory(filteredPropertyTypes).map(group => (
-            <div key={group.id || '__ungrouped'} className="mb-3">
-              {groupBySubCategory(filteredPropertyTypes).length > 1 && (
-                <h3 className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">{group.name}</h3>
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {group.items.map((item) => {
-                  const selected = propertyValues[item.id] !== undefined;
-                  return (
-                    <div key={item.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${selected ? 'bg-green-50 border-green-300' : 'bg-white border-gray-200'}`}>
-                      <button
-                        type="button"
-                        onClick={() => toggleProperty(item.id)}
-                        className={`px-3 py-1.5 rounded-full text-sm border transition-colors flex-shrink-0 ${
-                          selected
-                            ? 'bg-green-600 text-white border-green-600'
-                            : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
-                        }`}
-                      >
-                        {item.nameFr}
-                      </button>
-                      {selected && (
-                        <div className="flex items-center gap-1 flex-1 min-w-0">
-                          <input
-                            type={item.valueType === 'number' ? 'number' : item.valueType === 'date' ? 'number' : 'text'}
-                            value={propertyValues[item.id] || ''}
-                            onChange={(e) => setPropertyValues((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                            className="flex-1 min-w-0 input-field text-sm"
-                            placeholder={item.valueType === 'number' ? 'Ex: 3' : item.valueType === 'date' ? 'Ex: 2020' : 'Valeur...'}
-                            min={item.valueType === 'number' ? '0' : undefined}
-                          />
-                          {item.valueType === 'number' && item.unit && (
-                            <span className="text-xs text-gray-500 whitespace-nowrap">{item.unit}</span>
+        {/* Dynamic sections from TypeCategories */}
+        {sections.map(section => {
+          const isPropertySection = section.slug === 'propriete-de-bien';
+          if (isPropertySection) {
+            const propItems = section.items.filter(i => i._model === 'property');
+            const groups = groupBySubCategory(propItems);
+            const hasSubCats = groups.length > 1 || groups.some(g => g.id !== null);
+            return (
+              <div key={section.id} className="bg-white rounded-xl border border-gray-100 p-6">
+                <h2 className="font-semibold text-gray-900 mb-4">{section.nameFr}</h2>
+                {!form.categoryId && (
+                  <p className="text-sm text-gray-400">Sélectionnez d'abord une catégorie pour afficher les propriétés</p>
+                )}
+                {form.categoryId && propItems.length === 0 && (
+                  <p className="text-sm text-gray-400">Aucune propriété configurée</p>
+                )}
+                {form.categoryId && hasSubCats ? (
+                  groups.map(group => (
+                    <div key={group.id || '__ungrouped'} className="mb-3">
+                      {hasSubCats && (
+                        <h3 className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">{group.name}</h3>
+                      )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {group.items.map((item) => {
+                          const mi = item as MergedItem;
+                          const selected = propertyValues[mi.id] !== undefined;
+                          return (
+                            <div key={mi.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${selected ? 'bg-green-50 border-green-300' : 'bg-white border-gray-200'}`}>
+                              <button
+                                type="button"
+                                onClick={() => toggleProperty(mi.id)}
+                                className={`px-3 py-1.5 rounded-full text-sm border transition-colors flex-shrink-0 ${
+                                  selected
+                                    ? 'bg-green-600 text-white border-green-600'
+                                    : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
+                                }`}
+                              >
+                                {mi.nameFr}
+                              </button>
+                              {selected && (
+                                <div className="flex items-center gap-1 flex-1 min-w-0">
+                                  <input
+                                    type={mi.valueType === 'number' ? 'number' : mi.valueType === 'date' ? 'number' : 'text'}
+                                    value={propertyValues[mi.id] || ''}
+                                    onChange={(e) => setPropertyValues((prev) => ({ ...prev, [mi.id]: e.target.value }))}
+                                    className="flex-1 min-w-0 input-field text-sm"
+                                    placeholder={mi.valueType === 'number' ? 'Ex: 3' : mi.valueType === 'date' ? 'Ex: 2020' : 'Valeur...'}
+                                    min={mi.valueType === 'number' ? '0' : undefined}
+                                  />
+                                  {mi.valueType === 'number' && mi.unit && (
+                                    <span className="text-xs text-gray-500 whitespace-nowrap">{mi.unit}</span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
+                ) : form.categoryId ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {propItems.map((item) => {
+                      const mi = item as MergedItem;
+                      const selected = propertyValues[mi.id] !== undefined;
+                      return (
+                        <div key={mi.id} className={`flex items-center gap-2 rounded-lg border p-2 transition-colors ${selected ? 'bg-green-50 border-green-300' : 'bg-white border-gray-200'}`}>
+                          <button
+                            type="button"
+                            onClick={() => toggleProperty(mi.id)}
+                            className={`px-3 py-1.5 rounded-full text-sm border transition-colors flex-shrink-0 ${
+                              selected
+                                ? 'bg-green-600 text-white border-green-600'
+                                : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
+                            }`}
+                          >
+                            {mi.nameFr}
+                          </button>
+                          {selected && (
+                            <div className="flex items-center gap-1 flex-1 min-w-0">
+                              <input
+                                type={mi.valueType === 'number' ? 'number' : mi.valueType === 'date' ? 'number' : 'text'}
+                                value={propertyValues[mi.id] || ''}
+                                onChange={(e) => setPropertyValues((prev) => ({ ...prev, [mi.id]: e.target.value }))}
+                                className="flex-1 min-w-0 input-field text-sm"
+                                placeholder={mi.valueType === 'number' ? 'Ex: 3' : mi.valueType === 'date' ? 'Ex: 2020' : 'Valeur...'}
+                                min={mi.valueType === 'number' ? '0' : undefined}
+                              />
+                              {mi.valueType === 'number' && mi.unit && (
+                                <span className="text-xs text-gray-500 whitespace-nowrap">{mi.unit}</span>
+                              )}
+                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                ) : null}
               </div>
-            </div>
-          ))}
-        </div>
+            );
+          }
 
-        {/* Other checkbox sections */}
-        {[
-          { title: 'Équipements', items: equipmentTypes, selected: selectedEquipment, setSelected: setSelectedEquipment },
-          { title: 'Fonctionnalités', items: functionalityTypes, selected: selectedFunctionalities, setSelected: setSelectedFunctionalities },
-          { title: 'Installations proches', items: nearbyTypes, selected: selectedNearby, setSelected: setSelectedNearby },
-          { title: 'Documents légaux', items: legalPaperTypes, selected: selectedLegalPapers, setSelected: setSelectedLegalPapers },
-        ].map(({ title, items, selected, setSelected }) => {
-          const groups = groupBySubCategory(items)
-          const hasSubCats = groups.length > 1 || groups.some(g => g.id !== null)
+          const nonPropItems = section.items.filter(i => i._model !== 'property');
+          if (nonPropItems.length === 0 && !isPropertySection) return null;
+          const groups = groupBySubCategory(nonPropItems);
+          const hasSubCats = groups.length > 1 || groups.some(g => g.id !== null);
+
           return (
-            <div key={title} className="bg-white rounded-xl border border-gray-100 p-6">
-              <h2 className="font-semibold text-gray-900 mb-4">{title}</h2>
+            <div key={section.id} className="bg-white rounded-xl border border-gray-100 p-6">
+              <h2 className="font-semibold text-gray-900 mb-4">{section.nameFr}</h2>
               {hasSubCats ? (
                 groups.map(group => (
                   <div key={group.id || '__ungrouped'} className="mb-3">
@@ -574,43 +681,51 @@ export default function EstateForm({
                       <h3 className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">{group.name}</h3>
                     )}
                     <div className="flex flex-wrap gap-2">
-                      {group.items.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => toggleItem(selected, setSelected, item.id)}
-                          className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
-                            selected.includes(item.id)
-                              ? 'bg-green-600 text-white border-green-600'
-                              : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
-                          }`}
-                        >
-                          {item.nameFr}
-                        </button>
-                      ))}
+                      {group.items.map((item) => {
+                        const mi = item as MergedItem;
+                        const selected = isMergedItemSelected(mi);
+                        return (
+                          <button
+                            key={mi.id}
+                            type="button"
+                            onClick={() => toggleMergedItem(mi)}
+                            className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                              selected
+                                ? 'bg-green-600 text-white border-green-600'
+                                : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
+                            }`}
+                          >
+                            {mi.nameFr}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 ))
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  {items.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => toggleItem(selected, setSelected, item.id)}
-                      className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
-                        selected.includes(item.id)
-                          ? 'bg-green-600 text-white border-green-600'
-                          : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
-                      }`}
-                    >
-                      {item.nameFr}
-                    </button>
-                  ))}
+                  {nonPropItems.map((item) => {
+                    const mi = item as MergedItem;
+                    const selected = isMergedItemSelected(mi);
+                    return (
+                      <button
+                        key={mi.id}
+                        type="button"
+                        onClick={() => toggleMergedItem(mi)}
+                        className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                          selected
+                            ? 'bg-green-600 text-white border-green-600'
+                            : 'bg-white text-gray-600 border-gray-200 hover:border-green-400'
+                        }`}
+                      >
+                        {mi.nameFr}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
-          )
+          );
         })}
 
         {/* Actions */}

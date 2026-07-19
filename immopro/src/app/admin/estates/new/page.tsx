@@ -2,26 +2,27 @@ import { prisma } from '@/lib/prisma';
 import EstateForm from '@/components/admin/EstateForm';
 
 export default async function NewEstatePage() {
-  const [owners, categories, propertyTypes, equipmentTypes, functionalityTypes, nearbyTypes, legalPaperTypes] =
+  const [owners, categories, typeCategories] =
     await Promise.all([
       prisma.owner.findMany({ orderBy: { name: 'asc' } }),
       prisma.category.findMany({ orderBy: { order: 'asc' } }),
-      prisma.propertyType.findMany({ orderBy: { nameFr: 'asc' }, include: { estateCategories: true } }),
-      prisma.equipmentType.findMany({ orderBy: { nameFr: 'asc' } }),
-      prisma.functionalityType.findMany({ orderBy: { nameFr: 'asc' } }),
-      prisma.nearbyType.findMany({ orderBy: { nameFr: 'asc' } }),
-      prisma.legalPaperType.findMany({ orderBy: { nameFr: 'asc' } }),
+      prisma.typeCategory.findMany({
+        orderBy: { order: 'asc' },
+        include: {
+          properties: { orderBy: { nameFr: 'asc' }, include: { estateCategories: { include: { category: true } } } },
+          equipmentTypes: { orderBy: { nameFr: 'asc' } },
+          functionalityTypes: { orderBy: { nameFr: 'asc' } },
+          nearbyTypes: { orderBy: { nameFr: 'asc' } },
+          legalPaperTypes: { orderBy: { nameFr: 'asc' } },
+        },
+      }),
     ]);
 
   return (
     <EstateForm
       owners={owners}
       categories={categories}
-      propertyTypes={propertyTypes}
-      equipmentTypes={equipmentTypes}
-      functionalityTypes={functionalityTypes}
-      nearbyTypes={nearbyTypes}
-      legalPaperTypes={legalPaperTypes}
+      typeCategories={typeCategories as any}
     />
   );
 }
