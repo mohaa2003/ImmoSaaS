@@ -443,9 +443,18 @@ RBAC Rules:
 | Types page: reorder sub-categories (ArrowUp/ArrowDown) | `admin/types/page.tsx` | ✅ Implemented |
 | Types page: move items between sub-categories | `admin/types/page.tsx` | ✅ Implemented |
 | Types page: items grouped by sub-category with "Non classé" for ungrouped | `admin/types/page.tsx` | ✅ Implemented |
-| Estate form: group PropertyTypes by sub-category | `components/admin/EstateForm.tsx` | ✅ Implemented |
-| Estate form: group equipment/functionality/nearby/legal by sub-category | `components/admin/EstateForm.tsx` | ✅ Implemented |
 | Deposer form: `TypeItem` interface includes `subCategoryId`/`subCategory` | `app/deposer/page.tsx` | ✅ Added |
+
+### Dynamic TypeCategory Sections in Estate Form ✅
+| Task | File | Status |
+|------|------|--------|
+| Server pages: fetch `TypeCategory[]` with nested items (all 5 models) | `admin/estates/new/page.tsx`, `admin/estates/[id]/edit/page.tsx` | ✅ Updated |
+| Replace 4 hardcoded checkbox sections with dynamic TypeCategory rendering | `components/admin/EstateForm.tsx` | ✅ Replaced |
+| Each TypeCategory becomes a section (including custom ones like "Installations & Services") | `components/admin/EstateForm.tsx` | ✅ Implemented |
+| Items from all 5 models merged per-category, tagged by source model (`_model`) | `components/admin/EstateForm.tsx` | ✅ Implemented |
+| `toggleMergedItem` routes to correct state per model type | `components/admin/EstateForm.tsx` | ✅ Implemented |
+| PropertyType sections keep special value-input treatment | `components/admin/EstateForm.tsx` | ✅ Preserved |
+| Submit payload unchanged (same state variables per type model) | `components/admin/EstateForm.tsx` | ✅ Compatible |
 
 ## [ORPHANS & PENDING]
 
