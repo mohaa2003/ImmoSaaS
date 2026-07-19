@@ -13,6 +13,14 @@ export async function POST(req: NextRequest) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { nameFr, nameAr, nameEn, categoryId, subCategoryId } = await req.json()
   if (!nameFr) return NextResponse.json({ error: 'nameFr requis' }, { status: 400 })
-  const item = await (prisma.equipmentType as any).create({ data: { nameFr, nameAr: nameAr || '', nameEn: nameEn || '', categoryId: categoryId || null, subCategoryId: subCategoryId || null } })
-  return NextResponse.json(item, { status: 201 })
+  try {
+    const item = await (prisma.equipmentType as any).create({ data: { nameFr, nameAr: nameAr || '', nameEn: nameEn || '', categoryId: categoryId || null, subCategoryId: subCategoryId || null } })
+    return NextResponse.json(item, { status: 201 })
+  } catch (error: any) {
+    if (error?.code === 'P2002') {
+      return NextResponse.json({ error: 'Un attribut avec ce nom existe déjà' }, { status: 409 })
+    }
+    console.error('[POST /api/types/equipment]', error)
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })
+  }
 }
