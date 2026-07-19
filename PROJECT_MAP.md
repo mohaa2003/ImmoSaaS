@@ -457,15 +457,18 @@ RBAC Rules:
 | PropertyType sections keep special value-input treatment | `components/admin/EstateForm.tsx` | ✅ Preserved |
 | Submit payload unchanged (same state variables per type model) | `components/admin/EstateForm.tsx` | ✅ Compatible |
 
-### TypeCategory-Ordered Product Page + Add Attribute Fix ✅
+### TypeCategory-Ordered Product Page + Add Attribute Fix + Move Restoration ✅
 | Task | File | Status |
 |------|------|--------|
 | Estate detail page: fetch TypeCategories with ordering | `app/estate/[slug]/page.tsx` | ✅ Added |
 | Estate detail page: group attributes by TypeCategory (properties, equipments, functionalities, nearby, legal) | `app/estate/[slug]/page.tsx` | ✅ Implemented |
 | Ungrouped items (no categoryId) shown under "Autres" section | `app/estate/[slug]/page.tsx` | ✅ Implemented |
-| Remove move-between-categories feature (ArrowRightLeft, moveCategoryId, handleMoveItemToCategory) | `admin/types/page.tsx` | ✅ Removed |
+| Move-between-categories restored on ChipItemRow only (NOT PropertyItemRow) | `admin/types/page.tsx` | ✅ Restored |
+| Move handler PATCHes `categoryId` then calls `onRefresh()` (no premature state removal) | `admin/types/page.tsx` | ✅ Fixed |
 | Add try/catch to equipment/functionality/nearby/legal POST endpoints (P2002 handling) | `api/types/*/route.ts` | ✅ Added |
-| Client-side error handling: safe JSON parse in add attribute error branch | `admin/types/page.tsx` | ✅ Fixed |
+| Add try/catch to all 5 DELETE type endpoints | `api/types/*/[id]/route.ts` | ✅ Added |
+| Client-side `handleDeleteItem` checks `res.ok` before removing from state | `admin/types/page.tsx` | ✅ Fixed |
+| Client-side error handling: safe JSON parse in add/delete error branches | `admin/types/page.tsx` | ✅ Fixed |
 | TypeScript compilation verified | `npx tsc --noEmit` | ✅ Clean |
 
 ## [ORPHANS & PENDING]
