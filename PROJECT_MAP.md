@@ -45,6 +45,7 @@
 │           AboutSection    TestimonialsSection                │
 │                                                              │
 │  /estate/[slug] ──► Detail + Gallery + OrderCallForm         │
+│                      + Attributes grouped by TypeCategory     │
 │                      + Similar Estates                       │
 └─────────────────────────────────────────────────────────────┘
 
@@ -455,6 +456,17 @@ RBAC Rules:
 | `toggleMergedItem` routes to correct state per model type | `components/admin/EstateForm.tsx` | ✅ Implemented |
 | PropertyType sections keep special value-input treatment | `components/admin/EstateForm.tsx` | ✅ Preserved |
 | Submit payload unchanged (same state variables per type model) | `components/admin/EstateForm.tsx` | ✅ Compatible |
+
+### TypeCategory-Ordered Product Page + Add Attribute Fix ✅
+| Task | File | Status |
+|------|------|--------|
+| Estate detail page: fetch TypeCategories with ordering | `app/estate/[slug]/page.tsx` | ✅ Added |
+| Estate detail page: group attributes by TypeCategory (properties, equipments, functionalities, nearby, legal) | `app/estate/[slug]/page.tsx` | ✅ Implemented |
+| Ungrouped items (no categoryId) shown under "Autres" section | `app/estate/[slug]/page.tsx` | ✅ Implemented |
+| Remove move-between-categories feature (ArrowRightLeft, moveCategoryId, handleMoveItemToCategory) | `admin/types/page.tsx` | ✅ Removed |
+| Add try/catch to equipment/functionality/nearby/legal POST endpoints (P2002 handling) | `api/types/*/route.ts` | ✅ Added |
+| Client-side error handling: safe JSON parse in add attribute error branch | `admin/types/page.tsx` | ✅ Fixed |
+| TypeScript compilation verified | `npx tsc --noEmit` | ✅ Clean |
 
 ## [ORPHANS & PENDING]
 

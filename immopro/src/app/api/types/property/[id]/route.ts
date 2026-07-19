@@ -36,6 +36,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  await prisma.propertyType.delete({ where: { id: params.id } })
-  return NextResponse.json({ success: true })
+  try {
+    await prisma.propertyType.delete({ where: { id: params.id } })
+    return NextResponse.json({ success: true })
+  } catch (error: any) {
+    console.error('[DELETE /api/types/property/[id]]', error)
+    return NextResponse.json({ error: 'Erreur lors de la suppression' }, { status: 500 })
+  }
 }

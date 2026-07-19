@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, Pencil, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, Pencil, ArrowUp, ArrowDown, ArrowRightLeft } from 'lucide-react';
 
 interface TypeItem {
   id: string;
@@ -250,6 +250,7 @@ function CategorySection({
   const [savingSubCat, setSavingSubCat] = useState(false)
   const [editingSubCatId, setEditingSubCatId] = useState<string | null>(null)
   const [editSubCatName, setEditSubCatName] = useState('')
+  const [moveCategoryId, setMoveCategoryId] = useState<string | null>(null)
 
   const isPropertyCategory = category.slug === 'propriete-de-bien'
   const endpoint = getEndpointForCategory(category)
@@ -297,8 +298,14 @@ function CategorySection({
 
   const handleDeleteItem = async (itemId: string) => {
     if (!confirm('Supprimer cet attribut ? Cette action est irréversible.')) return
-    await fetch(`${endpoint}/${itemId}`, { method: 'DELETE' })
-    setItems(prev => prev.filter(i => i.id !== itemId))
+    const res = await fetch(`${endpoint}/${itemId}`, { method: 'DELETE' })
+    if (res.ok) {
+      setItems(prev => prev.filter(i => i.id !== itemId))
+    } else {
+      let msg = 'Erreur lors de la suppression'
+      try { const data = await res.json(); msg = data.error || msg } catch {}
+      alert(msg)
+    }
   }
 
   const handleToggleCategory = async (itemId: string, estateCatId: string) => {
@@ -394,6 +401,16 @@ function CategorySection({
       setItems(prev => prev.map(i => i.id === itemId ? updated : i))
     }
     setMovingId(null)
+  }
+
+  const handleMoveItemToCategory = async (itemId: string, targetCategoryId: string) => {
+    await fetch(`${endpoint}/${itemId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ categoryId: targetCategoryId }),
+    })
+    setMoveCategoryId(null)
+    onRefresh()
   }
 
   const handleReorderSubCategory = async (subCatId: string, direction: 'up' | 'down') => {
@@ -754,8 +771,14 @@ function CategorySection({
                             movingId={movingId}
                             setMovingId={setMovingId}
                             subCategories={subCategories}
+                            categories={categories}
+                            currentCategory={category}
+                            endpoint={endpoint}
+                            moveCategoryId={moveCategoryId}
+                            setMoveCategoryId={setMoveCategoryId}
                             onDeleteItem={handleDeleteItem}
                             onMoveItemToSubCategory={handleMoveItemToSubCategory}
+                            onMoveItemToCategory={handleMoveItemToCategory}
                           />
                         ))}
                       </div>
@@ -779,8 +802,14 @@ function CategorySection({
                         movingId={movingId}
                         setMovingId={setMovingId}
                         subCategories={subCategories}
+                        categories={categories}
+                        currentCategory={category}
+                        endpoint={endpoint}
+                        moveCategoryId={moveCategoryId}
+                        setMoveCategoryId={setMoveCategoryId}
                         onDeleteItem={handleDeleteItem}
                         onMoveItemToSubCategory={handleMoveItemToSubCategory}
+                        onMoveItemToCategory={handleMoveItemToCategory}
                       />
                     ))}
                   </div>
@@ -980,15 +1009,27 @@ function ChipItemRow({
   movingId,
   setMovingId,
   subCategories,
+  categories,
+  currentCategory,
+  endpoint,
+  moveCategoryId,
+  setMoveCategoryId,
   onDeleteItem,
   onMoveItemToSubCategory,
+  onMoveItemToCategory,
 }: {
   item: TypeItem;
   movingId: string | null;
   setMovingId: (v: string | null) => void;
   subCategories: TypeSubCategory[];
+  categories: TypeCategory[];
+  currentCategory: TypeCategory;
+  endpoint: string;
+  moveCategoryId: string | null;
+  setMoveCategoryId: (v: string | null) => void;
   onDeleteItem: (id: string) => void;
   onMoveItemToSubCategory: (itemId: string, subCatId: string) => void;
+  onMoveItemToCategory: (itemId: string, catId: string) => void;
 }) {
   return (
     <div className="flex items-center gap-1 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-sm text-gray-700 group">
@@ -1008,17 +1049,38 @@ function ChipItemRow({
           ))}
           <option value="">Non classé</option>
         </select>
+      ) : moveCategoryId === item.id ? (
+        <select
+          className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
+          onChange={(e) => {
+            if (e.target.value) onMoveItemToCategory(item.id, e.target.value)
+            else setMoveCategoryId(null)
+          }}
+          onBlur={() => setMoveCategoryId(null)}
+          autoFocus
+        >
+          {categories.filter(c => c.id !== currentCategory.id).map(c => (
+            <option key={c.id} value={c.id}>{c.nameFr}</option>
+          ))}
+        </select>
       ) : (
         <>
           {subCategories.length > 0 && (
             <button
-              onClick={() => setMovingId(movingId === item.id ? null : item.id)}
+              onClick={() => { setMovingId(movingId === item.id ? null : item.id); setMoveCategoryId(null) }}
               className="opacity-0 group-hover:opacity-100 transition-opacity text-purple-400 hover:text-purple-600"
               title="Changer de sous-catégorie"
             >
               <ArrowDown className="w-3 h-3" />
             </button>
           )}
+          <button
+            onClick={() => { setMoveCategoryId(moveCategoryId === item.id ? null : item.id); setMovingId(null) }}
+            className="opacity-0 group-hover:opacity-100 transition-opacity text-blue-400 hover:text-blue-600"
+            title="Déplacer vers une autre catégorie"
+          >
+            <ArrowRightLeft className="w-3 h-3" />
+          </button>
           <button
             onClick={() => onDeleteItem(item.id)}
             className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600"
