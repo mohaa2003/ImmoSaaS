@@ -464,9 +464,11 @@ RBAC Rules:
 | Estate detail page: group attributes by TypeCategory (properties, equipments, functionalities, nearby, legal) | `app/estate/[slug]/page.tsx` | ✅ Implemented |
 | Ungrouped items (no categoryId) shown under "Autres" section | `app/estate/[slug]/page.tsx` | ✅ Implemented |
 | Move-between-categories restored on ChipItemRow only (NOT PropertyItemRow) | `admin/types/page.tsx` | ✅ Restored |
-| Move handler PATCHes `categoryId` then calls `onRefresh()` (no premature state removal) | `admin/types/page.tsx` | ✅ Fixed |
+| Move handler PATCHes `categoryId` + clears `subCategoryId`, then calls `onRefresh()` (no premature state removal) | `admin/types/page.tsx` | ✅ Fixed |
+| Display logic: items with orphaned `subCategoryId` (not matching any sub-category) shown as ungrouped | `admin/types/page.tsx` | ✅ Fixed |
 | Add try/catch to equipment/functionality/nearby/legal POST endpoints (P2002 handling) | `api/types/*/route.ts` | ✅ Added |
 | Add try/catch to all 5 DELETE type endpoints | `api/types/*/[id]/route.ts` | ✅ Added |
+| Add try/catch to all 5 PATCH type endpoints | `api/types/*/[id]/route.ts` | ✅ Added |
 | Client-side `handleDeleteItem` checks `res.ok` before removing from state | `admin/types/page.tsx` | ✅ Fixed |
 | Client-side error handling: safe JSON parse in add/delete error branches | `admin/types/page.tsx` | ✅ Fixed |
 | TypeScript compilation verified | `npx tsc --noEmit` | ✅ Clean |
