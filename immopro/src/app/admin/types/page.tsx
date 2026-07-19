@@ -407,7 +407,7 @@ function CategorySection({
     await fetch(`${endpoint}/${itemId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ categoryId: targetCategoryId }),
+      body: JSON.stringify({ categoryId: targetCategoryId, subCategoryId: null }),
     })
     setMoveCategoryId(null)
     onRefresh()
@@ -449,7 +449,8 @@ function CategorySection({
     setEditSubCatName('')
   }
 
-  const ungroupedItems = items.filter(i => !i.subCategoryId)
+  const validSubCatIds = new Set(subCategories.map(sc => sc.id))
+  const ungroupedItems = items.filter(i => !i.subCategoryId || !validSubCatIds.has(i.subCategoryId))
   const groupedSubCategories = subCategories.map(sc => ({
     ...sc,
     items: items.filter(i => i.subCategoryId === sc.id),
