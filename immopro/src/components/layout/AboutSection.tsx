@@ -18,18 +18,18 @@ export default function AboutSection({ settings }: Props) {
   ]
 
   return (
-    <div className="py-20 bg-background">
+    <div className="py-20 bg-neutral-50">
       <div className="container-main">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <div>
-            <span className="text-primary text-sm font-semibold uppercase tracking-widest mb-3 block">
+            <span className="text-brand-600 text-sm font-semibold uppercase tracking-widest mb-3 block">
               {ta('title')}
             </span>
             <h2 className="section-title mb-4">
               {ta('title')}
             </h2>
-            <p className="text-text-secondary leading-relaxed mb-6">
-              <strong className="text-primary">{settings?.agency_name || 'ImmoPro'}</strong>{' '}
+            <p className="text-neutral-600 leading-relaxed mb-6">
+              <strong className="text-brand-700">{settings?.agency_name || 'ImmoPro'}</strong>{' '}
               {ta('description')}
             </p>
 
@@ -39,10 +39,10 @@ export default function AboutSection({ settings }: Props) {
                   href={`https://wa.me/${settings.whatsapp?.replace(/\s/g, '') || settings.phone?.replace(/\s/g, '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-3 text-text-secondary hover:text-primary transition-colors"
+                  className="flex items-center gap-3 text-neutral-700 hover:text-brand-600 transition-colors"
                 >
-                  <div className="w-9 h-9 bg-tag rounded-none flex items-center justify-center flex-shrink-0">
-                    <Phone className="w-4 h-4 text-primary" />
+                  <div className="w-9 h-9 bg-brand-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <Phone className="w-4 h-4 text-brand-500" />
                   </div>
                   <span>{settings.phone}</span>
                 </a>
@@ -50,18 +50,18 @@ export default function AboutSection({ settings }: Props) {
               {settings?.email && (
                 <a
                   href={`mailto:${settings.email}`}
-                  className="flex items-center gap-3 text-text-secondary hover:text-primary transition-colors"
+                  className="flex items-center gap-3 text-neutral-700 hover:text-brand-600 transition-colors"
                 >
-                  <div className="w-9 h-9 bg-tag rounded-none flex items-center justify-center flex-shrink-0">
-                    <Mail className="w-4 h-4 text-primary" />
+                  <div className="w-9 h-9 bg-brand-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <Mail className="w-4 h-4 text-brand-500" />
                   </div>
                   <span>{settings.email}</span>
                 </a>
               )}
               {settings?.address && (
-                <div className="flex items-center gap-3 text-text-secondary">
-                  <div className="w-9 h-9 bg-tag rounded-none flex items-center justify-center flex-shrink-0">
-                    <MapPin className="w-4 h-4 text-primary" />
+                <div className="flex items-center gap-3 text-neutral-700">
+                  <div className="w-9 h-9 bg-brand-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <MapPin className="w-4 h-4 text-brand-500" />
                   </div>
                   <span>{settings.address}</span>
                 </div>
@@ -71,14 +71,14 @@ export default function AboutSection({ settings }: Props) {
             <div className="flex gap-3 mt-6">
               {settings?.facebook && (
                 <a href={settings.facebook} target="_blank" rel="noopener noreferrer"
-                   className="w-10 h-10 bg-surface border border-border rounded-none flex items-center justify-center hover:bg-tag hover:border-border transition-colors">
-                  <Facebook className="w-4 h-4 text-text-secondary" />
+                   className="w-10 h-10 bg-white border border-neutral-200 rounded-lg flex items-center justify-center hover:bg-brand-50 hover:border-brand-200 transition-colors">
+                  <Facebook className="w-4 h-4 text-neutral-500" />
                 </a>
               )}
               {settings?.instagram && (
                 <a href={settings.instagram} target="_blank" rel="noopener noreferrer"
-                   className="w-10 h-10 bg-surface border border-border rounded-none flex items-center justify-center hover:bg-tag hover:border-border transition-colors">
-                  <Instagram className="w-4 h-4 text-text-secondary" />
+                   className="w-10 h-10 bg-white border border-neutral-200 rounded-lg flex items-center justify-center hover:bg-brand-50 hover:border-brand-200 transition-colors">
+                  <Instagram className="w-4 h-4 text-neutral-500" />
                 </a>
               )}
             </div>
@@ -87,11 +87,11 @@ export default function AboutSection({ settings }: Props) {
           <div className="grid grid-cols-2 gap-5">
             {STATS.map(({ icon: Icon, value, label }) => (
               <div key={label} className="card p-6 text-center hover:shadow-estate transition-shadow duration-300">
-                <div className="w-12 h-12 bg-tag rounded-none flex items-center justify-center mx-auto mb-4">
-                  <Icon className="w-6 h-6 text-primary" />
+                <div className="w-12 h-12 bg-brand-50 rounded-xl flex items-center justify-center mx-auto mb-4">
+                  <Icon className="w-6 h-6 text-brand-500" />
                 </div>
-                <div className="font-heading text-3xl font-bold text-text-primary mb-1">{value}</div>
-                <div className="text-sm text-text-secondary">{label}</div>
+                <div className="font-display text-3xl font-bold text-neutral-900 mb-1">{value}</div>
+                <div className="text-sm text-neutral-500">{label}</div>
               </div>
             ))}
           </div>

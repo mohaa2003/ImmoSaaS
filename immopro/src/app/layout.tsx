@@ -1,22 +1,20 @@
 // src/app/layout.tsx
 import type { Metadata } from 'next'
-import { Cormorant_Garamond, Jost } from 'next/font/google'
+import { Playfair_Display, DM_Sans } from 'next/font/google'
 import './globals.css'
 import I18nProvider from '@/i18n/provider'
 import LocaleSync from '@/components/layout/LocaleSync'
 import Providers from '@/components/layout/Providers'
 
-const cormorant = Cormorant_Garamond({
+const playfair = Playfair_Display({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
-  variable: '--font-cormorant',
+  variable: '--font-display',
   display: 'swap',
 })
 
-const jost = Jost({
+const dmSans = DM_Sans({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
-  variable: '--font-jost',
+  variable: '--font-sans',
   display: 'swap',
 })
 
@@ -38,8 +36,8 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="fr" dir="ltr" suppressHydrationWarning className={`${cormorant.variable} ${jost.variable}`}>
-      <body className="font-sans antialiased">
+    <html lang="fr" dir="ltr" suppressHydrationWarning>
+      <body className={`${playfair.variable} ${dmSans.variable} font-sans antialiased`}>
         <Providers>
           <I18nProvider>
             <LocaleSync />

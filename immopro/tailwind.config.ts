@@ -10,17 +10,6 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        primary: '#1E2B3A',
-        'primary-hover': '#2D3F52',
-        accent: '#5C7A6B',
-        background: '#FAFAF8',
-        surface: '#FFFFFF',
-        border: '#E8E8E4',
-        'text-primary': '#1A1A18',
-        'text-secondary': '#6B6B68',
-        'text-muted': '#9A9A96',
-        tag: '#F0F0EC',
-        'tag-text': '#4A4A46',
         brand: {
           50:  '#f0f7f4',
           100: '#dcede5',
@@ -62,19 +51,18 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['var(--font-jost)', 'sans-serif'],
-        serif: ['var(--font-cormorant)', 'Georgia', 'serif'],
-        heading: ['var(--font-cormorant)', 'Georgia', 'serif'],
-        display: ['var(--font-cormorant)', 'Georgia', 'serif'],
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'Georgia', 'serif'],
         arabic: ['var(--font-arabic)', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         card: '0 2px 8px 0 rgba(0,0,0,0.06), 0 1px 3px 0 rgba(0,0,0,0.04)',
         'card-hover': '0 8px 24px 0 rgba(0,0,0,0.10), 0 2px 8px 0 rgba(0,0,0,0.06)',
-        'estate': '0 4px 20px 0 rgba(30,43,58,0.08)',
+        'estate': '0 4px 20px 0 rgba(58,130,106,0.12)',
       },
       backgroundImage: {
         'hero-pattern': "url('/images/hero-bg.jpg')",
+        'mesh-gradient': 'radial-gradient(at 40% 20%, hsla(158,56%,36%,0.15) 0px, transparent 50%), radial-gradient(at 80% 0%, hsla(43,74%,49%,0.1) 0px, transparent 50%)',
       },
     },
   },

@@ -507,31 +507,20 @@ RBAC Rules:
 | EstateForm.tsx already had `groupBySubCategory()` logic — now receives sub-category data from server pages | `components/admin/EstateForm.tsx` | ✅ Working |
 | Uncategorized items on detail page now labeled "Autres" matching admin form behavior | `app/estate/[slug]/page.tsx` | ✅ Fixed |
 
-### Public Redesign — Premium Minimalist Aesthetic ✅
+### Public Redesign — Card & Gallery Layout (Keeping Original Colors/Fonts) ✅
 | Task | File | Status |
 |------|------|--------|
-| Fonts: Cormorant_Garamond (serif/headings) + Jost (sans/body) replacing Playfair_Display + DM_Sans | `app/layout.tsx` | ✅ Updated |
-| Color system: neutral premium palette (primary #1E2B3A, accent #5C7A6B, background #FAFAF8, surface #FFFFFF, border #E8E8E4) | `tailwind.config.ts` | ✅ Updated |
-| CSS variables + base typography (body, h1-h6) + utility classes (.btn-primary, .btn-secondary, .btn-ghost, .input-field, .card, .badge-*, .section-title, .nav-link) | `globals.css` | ✅ Updated |
-| Navbar: primary colors, font-heading, rounded-none, tracking-widest uppercase links | `components/layout/Navbar.tsx` | ✅ Updated |
-| HeroSection: primary gradient bg, accent dots, rounded-none search box, uppercase labels | `components/layout/HeroSection.tsx` | ✅ Updated |
-| AboutSection: background color, primary/accent classes, rounded-none cards | `components/layout/AboutSection.tsx` | ✅ Updated |
-| TestimonialsSection: surface background, primary accents, rounded-sm | `components/layout/TestimonialsSection.tsx` | ✅ Updated |
-| Footer: font-heading, primary hover colors, rounded-none | `components/layout/Footer.tsx` | ✅ Updated |
-| DemandSection: background color, accent success icon, rounded-none | `components/forms/DemandSection.tsx` | ✅ Updated |
-| OrderCallForm: tag backgrounds, primary colors, rounded-none | `components/forms/OrderCallForm.tsx` | ✅ Updated |
-| EstatesSection: surface/tag/primary classes, rounded-sm pills | `components/estate/EstatesSection.tsx` | ✅ Updated |
-| EstateCard: full rewrite — 4:3 image, status badges, location/title/price/stats/CTA layout | `components/estate/EstateCard.tsx` | ✅ Rewritten |
-| Detail page: mamaison-style gallery (60/40 split, 500px height on desktop) | `app/estate/[slug]/page.tsx` | ✅ Rewritten |
-| Detail page: all color/font classes updated (tags, stats, description, location, sidebar, similar) | `app/estate/[slug]/page.tsx` | ✅ Updated |
-| Homepage: bg-background, font-heading for display text | `app/page.tsx` | ✅ Updated |
-| TypeScript: fixed IIFE pattern type error (false | (() => Element[])) in detail page | `app/estate/[slug]/page.tsx` | ✅ Fixed |
+| Reverted all public components to original color/font theme (brand/gold/neutral, Playfair_Display + DM_Sans) | `tailwind.config.ts`, `layout.tsx`, `globals.css`, Navbar, Hero, About, Testimonials, Footer, DemandSection, OrderCallForm, EstatesSection, page.tsx | ✅ Reverted |
+| EstateCard: new layout structure (4:3 aspect image, location above title, price, rooms·surface stats, "Voir le bien →" CTA) using old color classes (card, brand-*, neutral-*, font-display, badge, estate-image-wrapper) | `components/estate/EstateCard.tsx` | ✅ Rewritten |
+| Detail page gallery: replaced EstateGallery component with mamaison-style 60/40 split layout (primary image 60%, two stacked images 40%, 500px height desktop) using old color classes | `app/estate/[slug]/page.tsx` | ✅ Rewritten |
+| Detail page: single image shows full-width (aspect-[16/9] / 500px) instead of "no other photos" placeholder | `app/estate/[slug]/page.tsx` | ✅ Fixed |
 | Build verified: `npx next build` passes (43 pages) | — | ✅ Verified |
 
 ### Redesign Scope Notes
+- Original color/font theme preserved (Playfair_Display + DM_Sans, brand-600/gold-500/neutral-*)
+- Only structural layout changes applied: card layout and gallery layout
 - Admin panel files (`src/app/admin/`, `src/components/admin/`) intentionally NOT touched
-- Deposer form, auth/signin, shared UI components (toast, WilayaCommuneSelect) use their own internal color schemes
-- Old color classes (green-*, gold-*, gray-*) fully eliminated from public-facing components
+- `EstateGallery` component is now orphaned (gallery is inline in detail page) — pending cleanup
 
 ## [ORPHANS & PENDING]
 

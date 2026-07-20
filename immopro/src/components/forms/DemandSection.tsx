@@ -39,11 +39,11 @@ export default function DemandSection() {
 
   if (success) {
     return (
-      <div className="py-20 bg-background">
+      <div className="py-20 bg-gradient-to-br from-brand-50 to-gold-50">
         <div className="container-main max-w-2xl text-center">
-          <CheckCircle className="w-16 h-16 text-accent mx-auto mb-6" />
+          <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-6" />
           <h2 className="section-title mb-4">{t('successTitle')}</h2>
-          <p className="text-text-secondary mb-8">{t('successMessage')}</p>
+          <p className="text-neutral-600 mb-8">{t('successMessage')}</p>
           <button onClick={() => setSuccess(false)} className="btn-primary">
             {t('newDemand')}
           </button>
@@ -53,11 +53,11 @@ export default function DemandSection() {
   }
 
   return (
-    <div className="py-20 bg-background">
+    <div className="py-20 bg-gradient-to-br from-brand-50 to-gold-50">
       <div className="container-main">
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-10">
-            <span className="text-primary text-sm font-semibold uppercase tracking-widest mb-3 block">
+            <span className="text-brand-600 text-sm font-semibold uppercase tracking-widest mb-3 block">
               {t('title')}
             </span>
             <h2 className="section-title">{t('subtitle')}</h2>
@@ -66,12 +66,12 @@ export default function DemandSection() {
 
           <form onSubmit={handleSubmit} className="card p-8 space-y-5">
             {error && (
-              <div className="bg-red-50 text-red-600 p-3 rounded-none text-sm">{error}</div>
+              <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">{error}</div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1.5">{tc('name')} *</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1.5">{tc('name')} *</label>
                 <div className="relative">
                   <input type="text" required value={form.name}
                          onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
@@ -79,9 +79,9 @@ export default function DemandSection() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1.5">{tc('phone')} *</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1.5">{tc('phone')} *</label>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <input type="tel" required value={form.phone}
                          onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
                          className="input-field pl-10" placeholder="0XXX XX XX XX" />
@@ -91,9 +91,9 @@ export default function DemandSection() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1.5">{t('type')} *</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1.5">{t('type')} *</label>
                 <div className="relative">
-                  <Home className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+                  <Home className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <select value={form.type}
                           onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
                           className="input-field pl-10 appearance-none">
@@ -103,7 +103,7 @@ export default function DemandSection() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-text-secondary mb-1.5">{t('budget')}</label>
+                <label className="block text-sm font-medium text-neutral-700 mb-1.5">{t('budget')}</label>
                 <input type="text" value={form.budget}
                        onChange={e => setForm(f => ({ ...f, budget: e.target.value }))}
                        className="input-field" placeholder={t('budgetPlaceholder')} />
@@ -111,9 +111,9 @@ export default function DemandSection() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-1.5">{t('location')}</label>
+              <label className="block text-sm font-medium text-neutral-700 mb-1.5">{t('location')}</label>
               <div className="relative">
-                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                 <input type="text" value={form.location}
                        onChange={e => setForm(f => ({ ...f, location: e.target.value }))}
                        className="input-field pl-10" placeholder={t('locationPlaceholder')} />
@@ -121,9 +121,9 @@ export default function DemandSection() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-1.5">{t('message')}</label>
+              <label className="block text-sm font-medium text-neutral-700 mb-1.5">{t('message')}</label>
               <div className="relative">
-                <MessageSquare className="absolute left-3 top-3 w-4 h-4 text-text-muted" />
+                <MessageSquare className="absolute left-3 top-3 w-4 h-4 text-neutral-400" />
                 <textarea value={form.description}
                           onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                           className="input-field pl-10 min-h-[100px] resize-none" placeholder={t('messagePlaceholder')} />

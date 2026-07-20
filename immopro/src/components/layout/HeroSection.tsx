@@ -28,16 +28,16 @@ export default function HeroSection({ totalEstates = 0 }: HeroSectionProps) {
 
   return (
     <section id="home" className="relative min-h-[85vh] flex items-center overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary to-primary-hover" />
+      <div className="absolute inset-0 bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700" />
       <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-20 right-20 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 left-20 w-80 h-80 bg-white/5 rounded-full blur-3xl" />
+        <div className="absolute top-20 right-20 w-96 h-96 bg-gold-400 rounded-full blur-3xl" />
+        <div className="absolute bottom-20 left-20 w-80 h-80 bg-brand-300 rounded-full blur-3xl" />
       </div>
 
       <div className="container-main relative z-10 py-20" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
         <div className="max-w-3xl">
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 mb-6">
-            <div className="w-2 h-2 bg-accent rounded-full animate-pulse" />
+            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
             <span className="text-white/90 text-sm font-medium">
               +{totalEstates} {te('available').toLowerCase()}
             </span>
@@ -45,14 +45,14 @@ export default function HeroSection({ totalEstates = 0 }: HeroSectionProps) {
 
           <h1 className="text-4xl md:text-6xl font-display font-bold text-white leading-tight mb-6">
             {t('title')}{' '}
-            <span className="text-white/70">{t('titleHighlight')}</span>
+            <span className="text-gold-400">{t('titleHighlight')}</span>
           </h1>
 
-          <p className="font-heading md:text-xl mb-10 max-w-xl leading-relaxed" style={{ fontSize: '1.125rem', lineHeight: '1.75rem', color: 'rgba(255,255,255,0.8)' }}>
+          <p className="text-white/80 text-lg md:text-xl mb-10 max-w-xl leading-relaxed">
             {t('subtitle')}
           </p>
 
-          <div className="flex items-center bg-white rounded-none p-2 shadow-2xl max-w-xl">
+          <div className="flex items-center bg-white rounded-2xl p-2 shadow-2xl max-w-xl">
             <div className="flex-1 flex items-center gap-3 px-4">
               <Search className="w-5 h-5 text-neutral-400 flex-shrink-0" />
               <input
@@ -65,7 +65,7 @@ export default function HeroSection({ totalEstates = 0 }: HeroSectionProps) {
             </div>
             <button
               onClick={handleSearch}
-              className="bg-primary hover:bg-primary-hover text-white px-6 py-3 rounded-none font-medium transition-colors flex items-center gap-2 flex-shrink-0"
+              className="bg-brand-600 hover:bg-brand-700 text-white px-6 py-3 rounded-xl font-medium transition-colors flex items-center gap-2 flex-shrink-0"
             >
               <Search className="w-4 h-4" />
               <span className="hidden sm:inline">{tc('search')}</span>
@@ -75,17 +75,17 @@ export default function HeroSection({ totalEstates = 0 }: HeroSectionProps) {
 
         <div className="grid grid-cols-3 gap-6 mt-16 max-w-lg">
           <div className="text-center">
-            <Home className="w-6 h-6 text-white/60 mx-auto mb-2" />
+            <Home className="w-6 h-6 text-gold-400 mx-auto mb-2" />
             <div className="text-2xl font-bold text-white">10+</div>
             <div className="text-white/60 text-sm">{ta('years')}</div>
           </div>
           <div className="text-center">
-            <TrendingUp className="w-6 h-6 text-white/60 mx-auto mb-2" />
+            <TrendingUp className="w-6 h-6 text-gold-400 mx-auto mb-2" />
             <div className="text-2xl font-bold text-white">500+</div>
             <div className="text-white/60 text-sm">Biens vendus</div>
           </div>
           <div className="text-center">
-            <Users className="w-6 h-6 text-white/60 mx-auto mb-2" />
+            <Users className="w-6 h-6 text-gold-400 mx-auto mb-2" />
             <div className="text-2xl font-bold text-white">1000+</div>
             <div className="text-white/60 text-sm">{ta('clients')}</div>
           </div>
@@ -94,7 +94,7 @@ export default function HeroSection({ totalEstates = 0 }: HeroSectionProps) {
 
       <div className="absolute bottom-0 left-0 right-0">
         <svg viewBox="0 0 1440 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full">
-          <path d="M0 100L60 85C120 70 240 40 360 30C480 20 600 30 720 35C840 40 960 40 1080 45C1200 50 1320 60 1380 65L1440 70V100H0Z" fill="#FAFAF8" />
+          <path d="M0 100L60 85C120 70 240 40 360 30C480 20 600 30 720 35C840 40 960 40 1080 45C1200 50 1320 60 1380 65L1440 70V100H0Z" fill="white" />
         </svg>
       </div>
     </section>

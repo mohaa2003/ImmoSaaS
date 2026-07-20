@@ -5,17 +5,21 @@
 
 @layer base {
   :root {
-    --color-primary: #1E2B3A;
-    --color-accent: #5C7A6B;
-    --color-background: #FAFAF8;
-    --color-surface: #FFFFFF;
-    --color-border: #E8E8E4;
-    --color-text: #1A1A18;
-    --color-text-secondary: #6B6B68;
+    --brand-primary: #2b6955;
+    --brand-light: #3a826a;
+    --brand-dark: #1e4438;
+    --gold: #d4a61a;
+    --gold-light: #e6be2a;
+    --bg: #ffffff;
+    --bg-subtle: #f8f9f8;
+    --fg: #252725;
+    --fg-muted: #6b706b;
+    --border: #e3e5e3;
+    --radius: 0.75rem;
   }
 
   * {
-    border-color: var(--color-border);
+    border-color: var(--border);
     box-sizing: border-box;
   }
 
@@ -24,19 +28,8 @@
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-text);
-    font-family: var(--font-jost), sans-serif;
-    font-weight: 400;
-    letter-spacing: 0.01em;
+    @apply bg-white text-neutral-950;
     font-feature-settings: "rlig" 1, "calt" 1;
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-cormorant), Georgia, serif;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    line-height: 1.15;
   }
 
   /* Arabic RTL support */
@@ -53,43 +46,57 @@
   }
 
   .btn-primary {
-    @apply bg-primary text-white font-sans font-medium tracking-widest uppercase text-xs
-           px-6 py-3 hover:bg-primary-hover transition-colors duration-200
+    @apply inline-flex items-center justify-center gap-2 
+           bg-brand-600 hover:bg-brand-700 text-white 
+           px-5 py-2.5 rounded-lg font-medium text-sm
+           transition-all duration-200 shadow-sm hover:shadow
            disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-secondary {
-    @apply border border-primary text-primary font-sans font-medium tracking-widest uppercase
-           text-xs px-6 py-3 hover:bg-primary hover:text-white transition-colors duration-200;
+    @apply inline-flex items-center justify-center gap-2
+           bg-white hover:bg-neutral-50 text-brand-700
+           border border-brand-200 hover:border-brand-300
+           px-5 py-2.5 rounded-lg font-medium text-sm
+           transition-all duration-200;
+  }
+
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2
+           bg-gold-500 hover:bg-gold-600 text-white
+           px-5 py-2.5 rounded-lg font-medium text-sm
+           transition-all duration-200 shadow-sm hover:shadow;
   }
 
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2
-           text-text-secondary hover:text-text-primary hover:bg-tag
-           px-4 py-2 font-sans font-medium text-sm
-           transition-colors duration-200;
+           text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100
+           px-4 py-2 rounded-lg font-medium text-sm
+           transition-all duration-200;
   }
 
   .input-field {
-    @apply w-full px-4 py-3 bg-surface border border-border rounded-none
-           text-text-primary placeholder-text-muted
-           focus:outline-none focus:border-primary transition-colors text-sm font-sans;
+    @apply w-full px-4 py-2.5 rounded-lg border border-neutral-200
+           bg-white text-neutral-900 placeholder-neutral-400
+           focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+           transition-all duration-200 text-sm;
   }
 
   .card {
-    @apply bg-surface border border-border;
+    @apply bg-white rounded-xl border border-neutral-100 shadow-card
+           hover:shadow-card-hover transition-all duration-200;
   }
 
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-sm text-xs font-medium;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
   }
 
   .badge-green {
-    @apply badge bg-tag text-tag-text border border-border;
+    @apply badge bg-brand-50 text-brand-700 border border-brand-100;
   }
 
   .badge-gold {
-    @apply badge bg-tag text-tag-text border border-border;
+    @apply badge bg-gold-50 text-gold-700 border border-gold-100;
   }
 
   .badge-red {
@@ -97,15 +104,15 @@
   }
 
   .badge-gray {
-    @apply badge bg-tag text-tag-text;
+    @apply badge bg-neutral-100 text-neutral-600;
   }
 
   .section-title {
-    @apply font-heading text-3xl sm:text-4xl font-bold text-text-primary;
+    @apply font-display text-3xl sm:text-4xl font-bold text-neutral-900;
   }
 
   .section-subtitle {
-    @apply text-text-secondary text-lg mt-2;
+    @apply text-neutral-500 text-lg mt-2;
   }
 
   /* Scrollbar */
@@ -116,13 +123,13 @@
 
   /* Animated underline for nav links */
   .nav-link {
-    @apply relative text-text-secondary hover:text-text-primary font-sans font-medium text-sm
+    @apply relative text-neutral-600 hover:text-neutral-900 font-medium text-sm
            transition-colors duration-200;
   }
 
   .nav-link::after {
     content: '';
-    @apply absolute bottom-0 left-0 w-0 h-0.5 bg-primary
+    @apply absolute bottom-0 left-0 w-0 h-0.5 bg-brand-500 
            transition-all duration-200;
   }
 
@@ -133,7 +140,7 @@
 
   /* Estate card image hover */
   .estate-image-wrapper {
-    @apply overflow-hidden;
+    @apply overflow-hidden rounded-t-xl;
   }
 
   .estate-image-wrapper img {
@@ -143,17 +150,17 @@
   /* Admin sidebar */
   .sidebar-link {
     @apply flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium
-           text-text-secondary hover:text-text-primary hover:bg-tag
+           text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50
            transition-all duration-150;
   }
 
   .sidebar-link.active {
-    @apply bg-tag text-primary hover:bg-tag;
+    @apply bg-brand-50 text-brand-700 hover:bg-brand-50;
   }
 
   /* Skeleton loading */
   .skeleton {
-    @apply animate-pulse bg-neutral-100;
+    @apply animate-pulse bg-neutral-100 rounded;
   }
 
   /* Fade in animation */
@@ -169,4 +176,19 @@
   .fade-in-delay-1 { animation-delay: 0.1s; opacity: 0; }
   .fade-in-delay-2 { animation-delay: 0.2s; opacity: 0; }
   .fade-in-delay-3 { animation-delay: 0.3s; opacity: 0; }
+
+  /* Gold shimmer for featured */
+  @keyframes shimmer {
+    0% { background-position: -200% center; }
+    100% { background-position: 200% center; }
+  }
+
+  .featured-shimmer {
+    background: linear-gradient(90deg, #d4a61a 0%, #f5e793 50%, #d4a61a 100%);
+    background-size: 200% auto;
+    animation: shimmer 3s linear infinite;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
 }

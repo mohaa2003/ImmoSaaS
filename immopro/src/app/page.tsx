@@ -9,7 +9,7 @@ import AboutSection from '@/components/layout/AboutSection'
 import TestimonialsSection from '@/components/layout/TestimonialsSection'
 import { prisma } from '@/lib/prisma'
 
-export const revalidate = 60
+export const revalidate = 60 // ISR: revalidate every 60s
 
 async function getInitialData() {
   const [categories, settings] = await Promise.all([
@@ -28,7 +28,7 @@ export default async function HomePage() {
   const { categories, settings } = await getInitialData()
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-white">
       <Navbar settings={settings} />
       <main>
         <section id="home">
