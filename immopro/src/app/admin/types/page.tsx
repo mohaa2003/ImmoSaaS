@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, Trash2, Loader2, X, Check, ChevronDown, ChevronRight, Pencil, ArrowUp, ArrowDown, ArrowRightLeft } from 'lucide-react';
 
 interface TypeItem {
@@ -69,13 +69,14 @@ const ENDPOINT_MAP: Record<string, string> = {
 function getItemsForCategory(cat: TypeCategory): TypeItem[] {
   const key = SECTION_KEY_MAP[cat.slug]
   if (key && (cat as any)[key]) return (cat as any)[key] as TypeItem[]
-  return [
+  const all = [
     ...(cat.properties || []),
     ...(cat.equipmentTypes || []),
     ...(cat.functionalityTypes || []),
     ...(cat.nearbyTypes || []),
     ...(cat.legalPaperTypes || []),
   ]
+  return all.sort((a, b) => a.nameFr.localeCompare(b.nameFr))
 }
 
 function getEndpointForCategory(cat: TypeCategory): string {
@@ -486,10 +487,11 @@ function CategorySection({
   }
 
   const validSubCatIds = new Set(subCategories.map(sc => sc.id))
-  const ungroupedItems = items.filter(i => !i.subCategoryId || !validSubCatIds.has(i.subCategoryId))
+  const sortedItems = useMemo(() => [...items].sort((a, b) => a.nameFr.localeCompare(b.nameFr)), [items])
+  const ungroupedItems = sortedItems.filter(i => !i.subCategoryId || !validSubCatIds.has(i.subCategoryId))
   const groupedSubCategories = subCategories.map(sc => ({
     ...sc,
-    items: items.filter(i => i.subCategoryId === sc.id),
+    items: sortedItems.filter(i => i.subCategoryId === sc.id),
   }))
 
   return (

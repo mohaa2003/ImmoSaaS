@@ -78,11 +78,11 @@ function groupByTypeCategory(
     const group: GroupedItems = {
       categoryId: tc.id,
       categoryName: tc.nameFr,
-      properties: estate.properties.filter(p => p.propertyType.categoryId === tc.id),
-      equipments: estate.equipments.filter(e => e.equipmentType.categoryId === tc.id),
-      functionalities: estate.functionalities.filter(f => f.functionalityType.categoryId === tc.id),
-      nearbyPlaces: estate.nearbyPlaces.filter(n => n.nearbyType.categoryId === tc.id),
-      legalPapers: estate.legalPapers.filter(l => l.legalPaperType.categoryId === tc.id),
+      properties: estate.properties.filter(p => p.propertyType.categoryId === tc.id).sort((a, b) => a.propertyType.nameFr.localeCompare(b.propertyType.nameFr)),
+      equipments: estate.equipments.filter(e => e.equipmentType.categoryId === tc.id).sort((a, b) => a.equipmentType.nameFr.localeCompare(b.equipmentType.nameFr)),
+      functionalities: estate.functionalities.filter(f => f.functionalityType.categoryId === tc.id).sort((a, b) => a.functionalityType.nameFr.localeCompare(b.functionalityType.nameFr)),
+      nearbyPlaces: estate.nearbyPlaces.filter(n => n.nearbyType.categoryId === tc.id).sort((a, b) => a.nearbyType.nameFr.localeCompare(b.nearbyType.nameFr)),
+      legalPapers: estate.legalPapers.filter(l => l.legalPaperType.categoryId === tc.id).sort((a, b) => a.legalPaperType.nameFr.localeCompare(b.legalPaperType.nameFr)),
     }
     const hasItems = group.properties.length > 0 || group.equipments.length > 0 ||
       group.functionalities.length > 0 || group.nearbyPlaces.length > 0 || group.legalPapers.length > 0
@@ -92,11 +92,11 @@ function groupByTypeCategory(
   const ungrouped: GroupedItems = {
     categoryId: null,
     categoryName: 'Autres',
-    properties: estate.properties.filter(p => !p.propertyType.categoryId),
-    equipments: estate.equipments.filter(e => !e.equipmentType.categoryId),
-    functionalities: estate.functionalities.filter(f => !f.functionalityType.categoryId),
-    nearbyPlaces: estate.nearbyPlaces.filter(n => !n.nearbyType.categoryId),
-    legalPapers: estate.legalPapers.filter(l => !l.legalPaperType.categoryId),
+    properties: estate.properties.filter(p => !p.propertyType.categoryId).sort((a, b) => a.propertyType.nameFr.localeCompare(b.propertyType.nameFr)),
+    equipments: estate.equipments.filter(e => !e.equipmentType.categoryId).sort((a, b) => a.equipmentType.nameFr.localeCompare(b.equipmentType.nameFr)),
+    functionalities: estate.functionalities.filter(f => !f.functionalityType.categoryId).sort((a, b) => a.functionalityType.nameFr.localeCompare(b.functionalityType.nameFr)),
+    nearbyPlaces: estate.nearbyPlaces.filter(n => !n.nearbyType.categoryId).sort((a, b) => a.nearbyType.nameFr.localeCompare(b.nearbyType.nameFr)),
+    legalPapers: estate.legalPapers.filter(l => !l.legalPaperType.categoryId).sort((a, b) => a.legalPaperType.nameFr.localeCompare(b.legalPaperType.nameFr)),
   }
   const hasUngrouped = ungrouped.properties.length > 0 || ungrouped.equipments.length > 0 ||
     ungrouped.functionalities.length > 0 || ungrouped.nearbyPlaces.length > 0 || ungrouped.legalPapers.length > 0

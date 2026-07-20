@@ -201,6 +201,7 @@ export default function EstateForm({
         ...(cat.nearbyTypes || []).map(i => ({ ...i, _model: 'nearby' as const })),
         ...(cat.legalPaperTypes || []).map(i => ({ ...i, _model: 'legal' as const })),
       ];
+      items.sort((a, b) => a.nameFr.localeCompare(b.nameFr));
       return { id: cat.id, nameFr: cat.nameFr, slug: cat.slug, items };
     }).filter(section => section.items.length > 0);
   }, [typeCategories]);
