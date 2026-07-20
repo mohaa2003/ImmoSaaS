@@ -473,6 +473,20 @@ RBAC Rules:
 | Client-side error handling: safe JSON parse in add/delete error branches | `admin/types/page.tsx` | ✅ Fixed |
 | TypeScript compilation verified | `npx tsc --noEmit` | ✅ Clean |
 
+### Per-Item Endpoint Resolution + Response Checking + Alphabetical Ordering ✅
+| Task | File | Status |
+|------|------|--------|
+| `getItemEndpoint(cat, itemId)` resolves correct API endpoint per item type (fixes mixed-type custom categories) | `admin/types/page.tsx` | ✅ Created |
+| `handleMoveItemToCategory` uses per-item endpoint + checks `res.ok` + shows error on failure | `admin/types/page.tsx` | ✅ Fixed |
+| `handleMoveItemToSubCategory` uses per-item endpoint + checks `res.ok` + shows error on failure | `admin/types/page.tsx` | ✅ Fixed |
+| `handleDeleteItem`, `handleToggleCategory`, `handleSaveEdit` use per-item endpoint | `admin/types/page.tsx` | ✅ Fixed |
+| `TypeSubCategory` interface extended with type arrays for sub-category item lookup | `admin/types/page.tsx` | ✅ Added |
+| PATCH `/api/types/equipment/[id]` logs request body + error details | `api/types/equipment/[id]/route.ts` | ✅ Added |
+| `getItemsForCategory()` sorts merged arrays by `nameFr` | `admin/types/page.tsx` | ✅ Fixed |
+| `sortedItems` useMemo ensures alphabetical display after local state mutations | `admin/types/page.tsx` | ✅ Added |
+| `EstateForm.tsx` sections useMemo sorts merged items by `nameFr` across all type models | `components/admin/EstateForm.tsx` | ✅ Fixed |
+| `groupByTypeCategory()` sorts items within each group by type `nameFr` | `app/estate/[slug]/page.tsx` | ✅ Fixed |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
