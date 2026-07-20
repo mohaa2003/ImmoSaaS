@@ -29,6 +29,7 @@ export interface EstateWithRelations {
   floor?: number | null
   yearBuilt?: number | null
   featured: boolean
+  showCommission: boolean
   viewCount: number
   createdAt: Date | string
   updatedAt: Date | string
@@ -113,6 +114,7 @@ export interface EstateCard {
   status: string
   price: number | string | null
   priceUnit?: string | null
+  showCommission?: boolean
   city: string
   district?: string | null
   surface?: number | string | null

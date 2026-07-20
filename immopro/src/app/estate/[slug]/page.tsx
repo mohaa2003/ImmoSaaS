@@ -199,7 +199,13 @@ export default async function EstateDetailPage({ params }: Props) {
                   <span className="text-sm">{[estate.district, estate.city].filter(Boolean).join(', ')}</span>
                 </div>
                 <div className="mt-4">
-                  <span className="text-3xl font-bold text-green-700">{formatPrice(Number(estate.price), null, locale)}</span>
+                  <span className="text-3xl font-bold text-green-700">{formatPrice(
+                    estate.price != null && estate.showCommission && estate.transaction === 'SALE'
+                      ? Number(estate.price) * 1.01
+                      : Number(estate.price),
+                    null,
+                    locale
+                  )}</span>
                   {estate.transaction === 'RENT' && estate.price != null && <span className="text-gray-400 text-sm ml-1">/mois</span>}
                 </div>
               </div>
@@ -411,6 +417,7 @@ export default async function EstateDetailPage({ params }: Props) {
                       ...s,
                       price: s.price ? Number(s.price) : null,
                       priceUnit: s.priceUnit || 'DA',
+                      showCommission: s.showCommission,
                       surface: s.surface ? Number(s.surface) : null,
                       createdAt: s.createdAt.toISOString(),
                       updatedAt: s.updatedAt.toISOString(),

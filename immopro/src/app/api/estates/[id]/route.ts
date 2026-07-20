@@ -45,6 +45,7 @@ const updateSchema = z.object({
   videoUrl: z.string().optional().nullable(),
   surface: z.number().positive().optional(),
   featured: z.boolean().optional(),
+  showCommission: z.boolean().optional(),
   // Relations — arrays of IDs
   images: z.array(z.object({ url: z.string(), isMain: z.boolean().optional() })).optional(),
   propertyTypeIds: z.array(z.string()).optional(),

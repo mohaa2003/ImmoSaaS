@@ -110,6 +110,7 @@ const estateSchema = z.object({
   videoUrl: z.string().optional().nullable(),
   surface: z.number().positive('La superficie est requise'),
   featured: z.boolean().optional().default(false),
+  showCommission: z.boolean().optional().default(false),
   images: z.array(z.object({
     url: z.string(),
     isMain: z.boolean().optional().default(false),
@@ -154,6 +155,7 @@ export async function POST(req: NextRequest) {
         videoUrl: data.videoUrl || null,
         surface: data.surface,
         featured: data.featured,
+        showCommission: data.showCommission,
         images: {
           create: data.images.map((img, i) => ({
             url: img.url,

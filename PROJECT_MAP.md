@@ -507,6 +507,22 @@ RBAC Rules:
 | EstateForm.tsx already had `groupBySubCategory()` logic — now receives sub-category data from server pages | `components/admin/EstateForm.tsx` | ✅ Working |
 | Uncategorized items on detail page now labeled "Autres" matching admin form behavior | `app/estate/[slug]/page.tsx` | ✅ Fixed |
 
+### Commission Display Feature (showCommission) ✅
+| Task | File | Status |
+|------|------|--------|
+| `showCommission Boolean @default(false)` added to Estate model in Prisma schema | `prisma/schema.prisma` | ✅ Added |
+| DB schema pushed to Neon | Neon DB | ✅ Pushed |
+| `showCommission` added to `EstateCard` and `EstateWithRelations` TypeScript interfaces | `types/index.ts` | ✅ Added |
+| `showCommission` added to POST Zod schema + create data | `api/estates/route.ts` | ✅ Added |
+| `showCommission` added to PATCH Zod schema (auto-included in scalar fields) | `api/estates/[id]/route.ts` | ✅ Added |
+| "Afficher le prix + commission agence (1%)" checkbox in admin form — only for SALE, disabled when "À négocier" | `components/admin/EstateForm.tsx` | ✅ Added |
+| `showCommission` passed in form payload (forced `false` for non-SALE) | `components/admin/EstateForm.tsx` | ✅ Added |
+| Admin pages serialize `showCommission` via `...e` spread (no explicit conversion needed — Boolean field) | `admin/estates/page.tsx`, `admin/estates/[id]/edit/page.tsx` | ✅ Automatic |
+| EstateCard: when `showCommission && SALE && price != null`, displays `price * 1.01` via `formatPrice()` | `components/estate/EstateCard.tsx` | ✅ Implemented |
+| Detail page: when `showCommission && SALE && price != null`, displays `price * 1.01` via `formatPrice()` | `app/estate/[slug]/page.tsx` | ✅ Implemented |
+| Detail page: `showCommission` passed through for similar estates | `app/estate/[slug]/page.tsx` | ✅ Added |
+| Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)

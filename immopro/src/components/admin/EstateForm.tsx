@@ -114,6 +114,7 @@ export default function EstateForm({
     videoUrl: (estate?.videoUrl as string) || '',
     surface: String((estate?.surface as number) || ''),
     featured: (estate?.featured as boolean) || false,
+    showCommission: (estate?.showCommission as boolean) || false,
   });
 
   const [images, setImages] = useState<Array<{ url: string; isMain: boolean }>>(
@@ -218,6 +219,7 @@ export default function EstateForm({
       ...form,
       price: form.negotiatePrice ? null : (form.price ? convertToDa(parseFloat(form.price), form.priceUnit) : null),
       priceUnit: form.priceUnit,
+      showCommission: form.transaction === 'SALE' ? form.showCommission : false,
       surface: form.surface ? parseFloat(form.surface) : undefined,
       images,
       propertyTypeIds: Object.keys(propertyValues),
@@ -447,6 +449,20 @@ export default function EstateForm({
                     <option value="M">M Cts</option>
                     <option value="MD">MD Cts</option>
                   </select>
+                </div>
+              )}
+              {form.transaction === 'SALE' && (
+                <div className="flex items-center gap-3 mt-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.showCommission}
+                      disabled={form.negotiatePrice}
+                      onChange={(e) => setForm({ ...form, showCommission: e.target.checked })}
+                      className="w-4 h-4 accent-green-600 disabled:opacity-40"
+                    />
+                    <span className="text-sm text-gray-700">Afficher le prix + commission agence (1%)</span>
+                  </label>
                 </div>
               )}
             </div>
