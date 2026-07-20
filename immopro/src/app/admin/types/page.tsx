@@ -1074,6 +1074,7 @@ function ChipItemRow({
       {movingId === item.id ? (
         <select
           className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white"
+          value={item.subCategoryId || ''}
           onChange={(e) => {
             if (e.target.value !== undefined) onMoveItemToSubCategory(item.id, e.target.value)
             else setMovingId(null)

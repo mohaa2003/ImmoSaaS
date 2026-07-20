@@ -493,6 +493,11 @@ RBAC Rules:
 | **ROOT CAUSE**: `getItemsForCategory()` used `SECTION_KEY_MAP` to return only ONE type array per slug-mapped category. Moving an EquipmentType to `installations-proches` put it in `cat.equipmentTypes`, but the function only returned `cat.nearbyTypes` — making moved items invisible on the types page | `admin/types/page.tsx` | ✅ Fixed |
 | `getItemsForCategory()` now always merges ALL 5 type arrays regardless of slug, so cross-type moves are displayed correctly | `admin/types/page.tsx` | ✅ Fixed |
 
+### Sub-Category Move Dropdown Fix ✅
+| Task | File | Status |
+|------|------|--------|
+| Sub-category move `<select>` missing `value` prop — dropdown showed first option as selected instead of the item's actual sub-category | `admin/types/page.tsx` | ✅ Fixed |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
