@@ -312,7 +312,7 @@ const en = {
     uploadError: 'Error uploading images',
     imagesLabel: 'Property Photos',
     addImage: 'Add',
-    imagesHint: 'JPEG, PNG or WebP. Max 8 MB per image. 10 images maximum.',
+    imagesHint: 'JPEG, PNG or WebP. Max 8 MB per image. 20 images maximum.',
     videoUrlLabel: 'Video link (optional)',
     videoUrlHint: 'YouTube or Vimeo. The link will be added after admin approval.',
     propertyTypesLabel: 'Property features',

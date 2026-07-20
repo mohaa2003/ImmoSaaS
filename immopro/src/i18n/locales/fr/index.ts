@@ -312,7 +312,7 @@ const fr = {
     uploadError: 'Erreur lors de l\'upload des images',
     imagesLabel: 'Photos du bien',
     addImage: 'Ajouter',
-    imagesHint: 'JPEG, PNG ou WebP. Max 8 Mo par image. 10 images maximum.',
+    imagesHint: 'JPEG, PNG ou WebP. Max 8 Mo par image. 20 images maximum.',
     videoUrlLabel: 'Lien vidéo (optionnel)',
     videoUrlHint: 'YouTube ou Vimeo. Le lien sera ajouté à l\'annonce après validation.',
     propertyTypesLabel: 'Propriétés de bien',

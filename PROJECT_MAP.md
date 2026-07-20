@@ -541,6 +541,14 @@ RBAC Rules:
 | Admin form has no image limit (uploads one-by-one to `/api/upload`) | `components/admin/EstateForm.tsx` | ✅ No change needed |
 | Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
 
+### imagesHint i18n Hardcoded Limit Fix ✅
+| Task | File | Status |
+|------|------|--------|
+| Updated `imagesHint` text from "10 images maximum" to "20 images maximum" in French locale | `i18n/locales/fr/index.ts` | ✅ Fixed |
+| Updated `imagesHint` text from "10 صور كحد أقصى" to "20 صور كحد أقصى" in Arabic locale | `i18n/locales/ar/index.ts` | ✅ Fixed |
+| Updated `imagesHint` text from "10 images maximum" to "20 images maximum" in English locale | `i18n/locales/en/index.ts` | ✅ Fixed |
+| Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)

@@ -312,7 +312,7 @@ const ar = {
     uploadError: 'خطأ في تحميل الصور',
     imagesLabel: 'صور العقار',
     addImage: 'إضافة',
-    imagesHint: 'JPEG أو PNG أو WebP. حد أقصى 8 ميجا لكل صورة. 10 صور كحد أقصى.',
+    imagesHint: 'JPEG أو PNG أو WebP. حد أقصى 8 ميجا لكل صورة. 20 صور كحد أقصى.',
     videoUrlLabel: 'رابط الفيديو (اختياري)',
     videoUrlHint: 'YouTube أو Vimeo. سيتم إضافة الرابط بعد موافقة المسؤول.',
     propertyTypesLabel: 'خصائص العقار',
