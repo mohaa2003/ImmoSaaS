@@ -526,8 +526,10 @@ RBAC Rules:
 ### Gallery Image Overlap Fix ✅
 | Task | File | Status |
 |------|------|--------|
-| Added `overflow-hidden` to primary image container to prevent `hover:scale-105` bleed | `components/estate/EstateGallery.tsx` | ✅ Fixed |
-| Secondary grid: added `grid-rows-2 h-full` + removed fixed `aspect-[4/3]` from items so they fill grid cell height without overflow | `components/estate/EstateGallery.tsx` | ✅ Fixed |
+| Root cause: `aspect-[4/3]` on primary image container conflicted with `md:h-full` in grid context, forcing width to 667px (500×4/3) beyond the ~400px grid cell, distorting track allocation and causing right column to overlap | `components/estate/EstateGallery.tsx` | ✅ Fixed |
+| Fix: outer grid uses `md:grid-cols-[1fr_400px]` for explicit track sizing (no aspect-ratio interference) | `components/estate/EstateGallery.tsx` | ✅ Fixed |
+| Fix: primary image uses `md:aspect-auto` to reset aspect-ratio on desktop (keeps `aspect-[4/3]` for mobile single-column) | `components/estate/EstateGallery.tsx` | ✅ Fixed |
+| Fix: secondary grid uses `auto-rows-fr` instead of `grid-rows-2` to guarantee equal row height distribution for absolutely-positioned `Image fill` children | `components/estate/EstateGallery.tsx` | ✅ Fixed |
 | Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
 
 ## [ORPHANS & PENDING]
