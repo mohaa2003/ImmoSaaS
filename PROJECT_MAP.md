@@ -523,6 +523,13 @@ RBAC Rules:
 | Detail page: `showCommission` passed through for similar estates | `app/estate/[slug]/page.tsx` | ✅ Added |
 | Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
 
+### Gallery Image Overlap Fix ✅
+| Task | File | Status |
+|------|------|--------|
+| Added `overflow-hidden` to primary image container to prevent `hover:scale-105` bleed | `components/estate/EstateGallery.tsx` | ✅ Fixed |
+| Secondary grid: added `grid-rows-2 h-full` + removed fixed `aspect-[4/3]` from items so they fill grid cell height without overflow | `components/estate/EstateGallery.tsx` | ✅ Fixed |
+| Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)

@@ -74,7 +74,7 @@ export default function EstateGallery({ images, videoUrl, title }: EstateGallery
       <div className={`${singleItem ? '' : 'grid grid-cols-1 md:grid-cols-2 gap-3'} rounded-2xl overflow-hidden ${singleItem ? 'md:h-[500px]' : 'md:h-[500px]'}`}>
         {/* Primary / first item — large */}
         <div
-          className={`relative ${singleItem ? 'w-full h-[300px] md:h-[500px]' : 'aspect-[4/3] md:h-full md:min-h-[400px]'} cursor-pointer group`}
+          className={`relative ${singleItem ? 'w-full h-[300px] md:h-[500px]' : 'aspect-[4/3] md:h-full md:min-h-[400px]'} cursor-pointer group overflow-hidden`}
           onClick={() => openLightbox(0)}
         >
           {mediaItems[0].type === 'video' ? (
@@ -105,11 +105,11 @@ export default function EstateGallery({ images, videoUrl, title }: EstateGallery
 
         {/* Smaller items */}
         {mediaItems.length > 1 && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 grid-rows-2 gap-3 h-full">
             {mediaItems.slice(1, 5).map((item, i) => (
               <div
                 key={item.id}
-                className="relative aspect-[4/3] cursor-pointer group overflow-hidden rounded-lg"
+                className="relative cursor-pointer group overflow-hidden rounded-lg"
                 onClick={() => openLightbox(i + 1)}
               >
                 {item.type === 'video' ? (
