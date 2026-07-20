@@ -17,7 +17,7 @@ export default function Footer({ settings }: Props) {
       <div className="container-main">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
           <div>
-            <h3 className="font-display text-xl font-bold mb-4">
+            <h3 className="font-heading text-xl font-bold mb-4">
               {settings?.agency_name || 'ImmoPro'}
             </h3>
             <p className="text-neutral-400 text-sm leading-relaxed mb-6">
@@ -26,13 +26,13 @@ export default function Footer({ settings }: Props) {
             <div className="flex gap-3">
               {settings?.facebook && (
                 <a href={settings.facebook} target="_blank" rel="noopener noreferrer"
-                   className="w-10 h-10 bg-neutral-800 rounded-lg flex items-center justify-center hover:bg-brand-600 transition-colors">
+                   className="w-10 h-10 bg-neutral-800 rounded-none flex items-center justify-center hover:bg-primary transition-colors">
                   <Facebook className="w-4 h-4" />
                 </a>
               )}
               {settings?.instagram && (
                 <a href={settings.instagram} target="_blank" rel="noopener noreferrer"
-                   className="w-10 h-10 bg-neutral-800 rounded-lg flex items-center justify-center hover:bg-brand-600 transition-colors">
+                   className="w-10 h-10 bg-neutral-800 rounded-none flex items-center justify-center hover:bg-primary transition-colors">
                   <Instagram className="w-4 h-4" />
                 </a>
               )}

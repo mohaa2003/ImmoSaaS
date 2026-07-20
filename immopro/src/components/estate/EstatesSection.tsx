@@ -96,20 +96,20 @@ export default function EstatesSection({ categories }: EstatesSectionProps) {
   const hasMore = estates.length < total
 
   return (
-    <div id="estates-section" className="py-16 bg-white">
+    <div id="estates-section" className="py-16 bg-surface">
       <div className="container-main">
         <div className="flex items-center justify-between mb-8">
           <div>
             <h2 className="section-title">{t('title')}</h2>
             {!loading && (
               <p className="text-neutral-500 mt-1">
-                <span className="font-semibold text-brand-600">{total}</span> {t('found')}
+                <span className="font-semibold text-primary">{total}</span> {t('found')}
               </p>
             )}
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={cn('btn-secondary gap-2', showFilters && 'bg-brand-50 border-brand-300 text-brand-700')}
+            className={cn('btn-secondary gap-2', showFilters && 'bg-tag border-border text-primary')}
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span className="hidden sm:inline">{tf('title')}</span>
@@ -122,10 +122,10 @@ export default function EstatesSection({ categories }: EstatesSectionProps) {
               key={cat.slug}
               onClick={() => setActiveCategory(cat.slug)}
               className={cn(
-                'flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200 border',
+                'flex items-center gap-2 px-4 py-2 rounded-sm text-sm font-medium whitespace-nowrap transition-all duration-200 border',
                 activeCategory === cat.slug
-                  ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
-                  : 'bg-white text-neutral-600 border-neutral-200 hover:border-brand-300 hover:text-brand-600'
+                  ? 'bg-primary text-white border-primary shadow-sm'
+                  : 'bg-surface text-neutral-600 border-neutral-200 hover:border-border hover:text-primary'
               )}
             >
               {cat.icon && <span>{cat.icon}</span>}
@@ -134,7 +134,7 @@ export default function EstatesSection({ categories }: EstatesSectionProps) {
           ))}
         </div>
 
-        <div className="flex gap-1 mb-6 bg-neutral-100 rounded-lg p-1 w-fit">
+        <div className="flex gap-1 mb-6 bg-tag rounded-none p-1 w-fit">
           {([
             { key: 'ALL', label: tf('all') },
             { key: 'RENT', label: tf('rent') },
@@ -146,7 +146,7 @@ export default function EstatesSection({ categories }: EstatesSectionProps) {
               className={cn(
                 'px-5 py-1.5 rounded-md text-sm font-medium transition-all duration-200',
                 transactionType === key
-                  ? 'bg-white text-brand-700 shadow-sm'
+                  ? 'bg-surface text-primary shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-700'
               )}
             >
@@ -156,7 +156,7 @@ export default function EstatesSection({ categories }: EstatesSectionProps) {
         </div>
 
         {showFilters && (
-          <div className="mb-6 p-5 bg-neutral-50 rounded-xl border border-neutral-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="mb-6 p-5 bg-background rounded-none border border-border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="text-xs font-medium text-neutral-500 mb-1.5 block">{tf('search')}</label>
               <input
@@ -264,7 +264,7 @@ export default function EstatesSection({ categories }: EstatesSectionProps) {
                 >
                   {loading ? (
                     <span className="flex items-center gap-2">
-                      <span className="w-4 h-4 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                      <span className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                       {t('loading')}
                     </span>
                   ) : (

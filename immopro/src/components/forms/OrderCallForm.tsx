@@ -44,8 +44,8 @@ export default function OrderCallForm({ estateId, estateTitle }: Props) {
   if (submitted) {
     return (
       <div className="text-center py-4">
-        <div className="w-16 h-16 bg-brand-50 rounded-full flex items-center justify-center mx-auto mb-4">
-          <CheckCircle className="w-8 h-8 text-brand-500" />
+        <div className="w-16 h-16 bg-tag rounded-sm flex items-center justify-center mx-auto mb-4">
+          <CheckCircle className="w-8 h-8 text-primary" />
         </div>
         <h3 className="font-semibold text-neutral-900 text-lg mb-2">
           {t('successTitle')}

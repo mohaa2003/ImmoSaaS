@@ -52,28 +52,28 @@ export default function Navbar({ settings }: NavbarProps) {
       <div className="container-main">
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-primary rounded-none flex items-center justify-center">
               <span className="text-white font-bold text-sm">IP</span>
             </div>
-            <span className="font-display font-bold text-lg text-neutral-900">
+            <span className="font-heading font-bold text-lg text-text-primary">
               {agencyName}
             </span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">
-            <a href="/#home" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
+            <a href="/#home" className="nav-link px-4 py-2 rounded-none hover:bg-tag">
               {t('home')}
             </a>
-            <Link href="/deposer" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50 text-brand-600 font-medium">
+            <Link href="/deposer" className="nav-link px-4 py-2 rounded-none hover:bg-tag text-primary font-medium">
               {t('sellProperty')}
             </Link>
-            <a href="/#not-found" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
+            <a href="/#not-found" className="nav-link px-4 py-2 rounded-none hover:bg-tag">
               {t('notFound')}
             </a>
-            <a href="/#about" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
+            <a href="/#about" className="nav-link px-4 py-2 rounded-none hover:bg-tag">
               {t('about')}
             </a>
-            <a href="/#testimonials" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
+            <a href="/#testimonials" className="nav-link px-4 py-2 rounded-none hover:bg-tag">
               {t('testimonials')}
             </a>
           </nav>
@@ -95,7 +95,7 @@ export default function Navbar({ settings }: NavbarProps) {
                       onClick={() => changeLocale(lang.code)}
                       className={cn(
                         'w-full text-left px-4 py-2.5 text-sm hover:bg-neutral-50 transition-colors',
-                        locale === lang.code ? 'text-brand-600 font-medium bg-brand-50' : 'text-neutral-700'
+                        locale === lang.code ? 'text-primary font-medium bg-tag' : 'text-neutral-700'
                       )}
                     >
                       {lang.label}
@@ -117,19 +117,19 @@ export default function Navbar({ settings }: NavbarProps) {
 
         {isOpen && (
           <div className="md:hidden border-t border-neutral-100 py-3 space-y-1">
-            <a href="/#home" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+            <a href="/#home" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-tag rounded-none transition-colors" onClick={() => setIsOpen(false)}>
               {t('home')}
             </a>
-            <Link href="/deposer" className="block px-4 py-2.5 text-sm font-medium text-brand-600 hover:bg-brand-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+            <Link href="/deposer" className="block px-4 py-2.5 text-sm font-medium text-primary hover:bg-tag rounded-none transition-colors" onClick={() => setIsOpen(false)}>
               {t('sellProperty')}
             </Link>
-            <a href="/#not-found" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+            <a href="/#not-found" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-tag rounded-none transition-colors" onClick={() => setIsOpen(false)}>
               {t('notFound')}
             </a>
-            <a href="/#about" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+            <a href="/#about" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-tag rounded-none transition-colors" onClick={() => setIsOpen(false)}>
               {t('about')}
             </a>
-            <a href="/#testimonials" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+            <a href="/#testimonials" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-tag rounded-none transition-colors" onClick={() => setIsOpen(false)}>
               {t('testimonials')}
             </a>
           </div>
