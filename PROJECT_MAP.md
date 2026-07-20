@@ -511,16 +511,18 @@ RBAC Rules:
 | Task | File | Status |
 |------|------|--------|
 | Reverted all public components to original color/font theme (brand/gold/neutral, Playfair_Display + DM_Sans) | `tailwind.config.ts`, `layout.tsx`, `globals.css`, Navbar, Hero, About, Testimonials, Footer, DemandSection, OrderCallForm, EstatesSection, page.tsx | ✅ Reverted |
-| EstateCard: new layout structure (4:3 aspect image, location above title, price, rooms·surface stats, "Voir le bien →" CTA) using old color classes (card, brand-*, neutral-*, font-display, badge, estate-image-wrapper) | `components/estate/EstateCard.tsx` | ✅ Rewritten |
-| Detail page gallery: replaced EstateGallery component with mamaison-style 60/40 split layout (primary image 60%, two stacked images 40%, 500px height desktop) using old color classes | `app/estate/[slug]/page.tsx` | ✅ Rewritten |
+| EstateCard: flat minimal card structure (no shadow/rounded, border-border hover, 4:3 image, gold featured badge, uppercase transaction badge, location text, display font title/price, text stats, "Voir le bien →" CTA) using old color classes | `components/estate/EstateCard.tsx` | ✅ Rewritten |
+| Detail page gallery: replaced EstateGallery component with mamaison-style 60/40 split layout (primary image 60%, two stacked images 40%, 500px height desktop) | `app/estate/[slug]/page.tsx` | ✅ Rewritten |
 | Detail page: single image shows full-width (aspect-[16/9] / 500px) instead of "no other photos" placeholder | `app/estate/[slug]/page.tsx` | ✅ Fixed |
+| Detail page: tags redesigned (square with tracking-widest uppercase, not rounded-full), stat boxes/description/location boxes use flat neutral-50 bg (no rounded-xl), location buttons use btn-primary/btn-secondary, sidebar no rounded-2xl/shadow, section headings use font-display medium weight | `app/estate/[slug]/page.tsx` | ✅ Updated |
+| Detail page: grouped sections use neutral-50 property items, neutral-700 text, brand-500 icons, neutral-50 nearby pills (no rounded-full/blue) | `app/estate/[slug]/page.tsx` | ✅ Updated |
+| Deleted orphaned `EstateGallery.tsx` (no longer imported) | `components/estate/EstateGallery.tsx` | ✅ Deleted |
 | Build verified: `npx next build` passes (43 pages) | — | ✅ Verified |
 
 ### Redesign Scope Notes
 - Original color/font theme preserved (Playfair_Display + DM_Sans, brand-600/gold-500/neutral-*)
-- Only structural layout changes applied: card layout and gallery layout
+- Structural layout changes from redesign applied with old color classes
 - Admin panel files (`src/app/admin/`, `src/components/admin/`) intentionally NOT touched
-- `EstateGallery` component is now orphaned (gallery is inline in detail page) — pending cleanup
 
 ## [ORPHANS & PENDING]
 

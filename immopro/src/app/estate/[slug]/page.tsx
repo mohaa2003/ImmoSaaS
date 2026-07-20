@@ -248,25 +248,25 @@ export default async function EstateDetailPage({ params }: Props) {
               {/* Header */}
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs px-2.5 py-1 rounded-full bg-green-100 text-green-700 font-medium">
+                  <span className="text-[10px] px-2.5 py-1 tracking-widest uppercase bg-neutral-100 text-neutral-700 font-medium">
                     {estate.category?.nameFr}
                   </span>
-                  <span className="text-xs px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-medium">
+                  <span className="text-[10px] px-2.5 py-1 tracking-widest uppercase bg-neutral-100 text-neutral-600 font-medium">
                     {transactionLabel}
                   </span>
                   {estate.featured && (
-                    <span className="text-xs px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-700 font-medium">
+                    <span className="text-[10px] px-2.5 py-1 tracking-widest uppercase bg-gold-100 text-gold-700 font-medium">
                       Mis en avant
                     </span>
                   )}
                 </div>
-                <h1 className="text-2xl md:text-3xl font-bold text-gray-900">{t('title')}</h1>
+                <h1 className="text-2xl md:text-3xl font-display font-medium text-neutral-900">{t('title')}</h1>
                 <div className="flex items-center gap-1.5 mt-2 text-gray-500">
                   <MapPin className="w-4 h-4 flex-shrink-0" />
                   <span className="text-sm">{[estate.district, estate.city].filter(Boolean).join(', ')}</span>
                 </div>
                 <div className="mt-4">
-                  <span className="text-3xl font-bold text-green-700">{formatPrice(Number(estate.price), null, locale)}</span>
+                  <span className="text-3xl font-display font-semibold text-brand-700">{formatPrice(Number(estate.price), null, locale)}</span>
                   {estate.transaction === 'RENT' && estate.price != null && <span className="text-gray-400 text-sm ml-1">/mois</span>}
                 </div>
               </div>
@@ -274,51 +274,51 @@ export default async function EstateDetailPage({ params }: Props) {
               {/* Stats */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {estate.surface && (
-                  <div className="bg-gray-50 rounded-xl p-4 text-center">
-                    <Maximize2 className="w-5 h-5 text-green-600 mx-auto mb-1" />
-                    <p className="text-lg font-bold text-gray-900">{Number(estate.surface)} m²</p>
-                    <p className="text-xs text-gray-500">Superficie</p>
+                  <div className="bg-neutral-50 p-4 text-center">
+                    <Maximize2 className="w-5 h-5 text-brand-600 mx-auto mb-1" />
+                    <p className="text-lg font-display font-medium text-neutral-900">{Number(estate.surface)} m²</p>
+                    <p className="text-xs text-neutral-500">Superficie</p>
                   </div>
                 )}
                 {estate.rooms && (
-                  <div className="bg-gray-50 rounded-xl p-4 text-center">
-                    <Home className="w-5 h-5 text-green-600 mx-auto mb-1" />
-                    <p className="text-lg font-bold text-gray-900">{estate.rooms}</p>
-                    <p className="text-xs text-gray-500">Pièces</p>
+                  <div className="bg-neutral-50 p-4 text-center">
+                    <Home className="w-5 h-5 text-brand-600 mx-auto mb-1" />
+                    <p className="text-lg font-display font-medium text-neutral-900">{estate.rooms}</p>
+                    <p className="text-xs text-neutral-500">Pièces</p>
                   </div>
                 )}
                 {estate.bedrooms && (
-                  <div className="bg-gray-50 rounded-xl p-4 text-center">
-                    <BedDouble className="w-5 h-5 text-green-600 mx-auto mb-1" />
-                    <p className="text-lg font-bold text-gray-900">{estate.bedrooms}</p>
-                    <p className="text-xs text-gray-500">Chambres</p>
+                  <div className="bg-neutral-50 p-4 text-center">
+                    <BedDouble className="w-5 h-5 text-brand-600 mx-auto mb-1" />
+                    <p className="text-lg font-display font-medium text-neutral-900">{estate.bedrooms}</p>
+                    <p className="text-xs text-neutral-500">Chambres</p>
                   </div>
                 )}
                 {estate.bathrooms && (
-                  <div className="bg-gray-50 rounded-xl p-4 text-center">
-                    <Bath className="w-5 h-5 text-green-600 mx-auto mb-1" />
-                    <p className="text-lg font-bold text-gray-900">{estate.bathrooms}</p>
-                    <p className="text-xs text-gray-500">SDB</p>
+                  <div className="bg-neutral-50 p-4 text-center">
+                    <Bath className="w-5 h-5 text-brand-600 mx-auto mb-1" />
+                    <p className="text-lg font-display font-medium text-neutral-900">{estate.bathrooms}</p>
+                    <p className="text-xs text-neutral-500">SDB</p>
                   </div>
                 )}
               </div>
 
               {/* Description */}
               {t('description') && (
-                <div className="bg-gray-50 rounded-xl p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 mb-3">Description</h2>
-                  <p className="text-gray-600 leading-relaxed whitespace-pre-line">{t('description')}</p>
+                <div className="bg-neutral-50 p-6">
+                  <h2 className="text-lg font-display font-medium text-neutral-900 mb-3">Description</h2>
+                  <p className="text-neutral-600 leading-relaxed whitespace-pre-line">{t('description')}</p>
                 </div>
               )}
 
               {/* Location — commune-level only (privacy) */}
               {(estate.city || estate.district || estate.locationUrl) && (
-                <div className="bg-gray-50 rounded-xl p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <MapPin className="w-5 h-5 text-green-600" />
+                <div className="bg-neutral-50 p-6">
+                  <h2 className="text-lg font-display font-medium text-neutral-900 mb-3 flex items-center gap-2">
+                    <MapPin className="w-5 h-5 text-brand-600" />
                     Localisation
                   </h2>
-                  <p className="text-sm text-gray-500 mb-3">
+                  <p className="text-sm text-neutral-500 mb-3">
                     {[estate.district, estate.city].filter(Boolean).join(', ')}
                   </p>
                   <div className="flex flex-wrap gap-3">
@@ -328,7 +328,7 @@ export default async function EstateDetailPage({ params }: Props) {
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
+                      className="btn-primary text-xs"
                     >
                       <MapPin className="w-4 h-4" />
                       Voir sur Google Maps
@@ -339,7 +339,7 @@ export default async function EstateDetailPage({ params }: Props) {
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-lg hover:border-green-400 hover:text-green-700 transition-colors text-sm font-medium"
+                      className="btn-secondary text-xs"
                     >
                       <Navigation className="w-4 h-4" />
                       Itinéraire
@@ -351,7 +351,7 @@ export default async function EstateDetailPage({ params }: Props) {
               {/* Grouped by TypeCategory */}
               {groupedSections.map((group) => (
                 <div key={group.categoryName} className="space-y-4">
-                  <h2 className="text-lg font-semibold text-gray-900 border-b border-gray-100 pb-2">{group.categoryName}</h2>
+                  <h2 className="text-lg font-display font-medium text-neutral-900 border-b border-neutral-200 pb-2">{group.categoryName}</h2>
 
                   {/* Properties */}
                   {group.properties.length > 0 && (() => {
@@ -359,13 +359,13 @@ export default async function EstateDetailPage({ params }: Props) {
                     const hasSub = subGroups.length > 1
                     return subGroups.map((sg, si) => (
                       <div key={si}>
-                        {hasSub && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        {hasSub && <h3 className="text-[10px] font-medium text-neutral-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {sg.items.map((p) => (
-                            <div key={p.id} className="flex items-center justify-between px-3 py-2 bg-green-50 border border-green-100 rounded-lg text-sm">
-                              <span className="text-green-700 font-medium">{p.propertyType.nameFr}</span>
+                            <div key={p.id} className="flex items-center justify-between px-3 py-2 bg-neutral-50 text-sm">
+                              <span className="text-neutral-700 font-medium">{p.propertyType.nameFr}</span>
                               {p.value && (
-                                <span className="text-green-900 font-bold">{p.value}{p.propertyType.unit ? ` ${p.propertyType.unit}` : ''}</span>
+                                <span className="text-neutral-900 font-display font-semibold">{p.value}{p.propertyType.unit ? ` ${p.propertyType.unit}` : ''}</span>
                               )}
                             </div>
                           ))}
@@ -380,11 +380,11 @@ export default async function EstateDetailPage({ params }: Props) {
                     const hasSub = subGroups.length > 1
                     return subGroups.map((sg, si) => (
                       <div key={si}>
-                        {hasSub && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        {hasSub && <h3 className="text-[10px] font-medium text-neutral-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {sg.items.map((e) => (
-                            <div key={e.id} className="flex items-center gap-2 text-sm text-gray-700">
-                              <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                            <div key={e.id} className="flex items-center gap-2 text-sm text-neutral-700">
+                              <CheckCircle className="w-4 h-4 text-brand-500 flex-shrink-0" />
                               {e.equipmentType.nameFr}
                             </div>
                           ))}
@@ -399,11 +399,11 @@ export default async function EstateDetailPage({ params }: Props) {
                     const hasSub = subGroups.length > 1
                     return subGroups.map((sg, si) => (
                       <div key={si}>
-                        {hasSub && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        {hasSub && <h3 className="text-[10px] font-medium text-neutral-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {sg.items.map((f) => (
-                            <div key={f.id} className="flex items-center gap-2 text-sm text-gray-700">
-                              <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                            <div key={f.id} className="flex items-center gap-2 text-sm text-neutral-700">
+                              <CheckCircle className="w-4 h-4 text-brand-500 flex-shrink-0" />
                               {f.functionalityType.nameFr}
                             </div>
                           ))}
@@ -418,10 +418,10 @@ export default async function EstateDetailPage({ params }: Props) {
                     const hasSub = subGroups.length > 1
                     return subGroups.map((sg, si) => (
                       <div key={si}>
-                        {hasSub && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        {hasSub && <h3 className="text-[10px] font-medium text-neutral-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
                         <div className="flex flex-wrap gap-2">
                           {sg.items.map((n) => (
-                            <span key={n.id} className="px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-full text-sm text-blue-700">
+                            <span key={n.id} className="px-3 py-1.5 bg-neutral-50 text-sm text-neutral-700">
                               {n.nearbyType.nameFr}
                             </span>
                           ))}
@@ -436,11 +436,11 @@ export default async function EstateDetailPage({ params }: Props) {
                     const hasSub = subGroups.length > 1
                     return subGroups.map((sg, si) => (
                       <div key={si}>
-                        {hasSub && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        {hasSub && <h3 className="text-[10px] font-medium text-neutral-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
                         <div className="grid grid-cols-2 gap-2">
                           {sg.items.map((l) => (
-                            <div key={l.id} className="flex items-center gap-2 text-sm text-gray-700">
-                              <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                            <div key={l.id} className="flex items-center gap-2 text-sm text-neutral-700">
+                              <CheckCircle className="w-4 h-4 text-brand-500 flex-shrink-0" />
                               {l.legalPaperType.nameFr}
                             </div>
                           ))}
@@ -452,7 +452,7 @@ export default async function EstateDetailPage({ params }: Props) {
               ))}
 
               {/* Views */}
-              <div className="flex items-center gap-1.5 text-sm text-gray-400">
+              <div className="flex items-center gap-1.5 text-sm text-neutral-400">
                 <Eye className="w-4 h-4" />
                 {estate.viewCount} vues
               </div>
@@ -460,7 +460,7 @@ export default async function EstateDetailPage({ params }: Props) {
 
             {/* Right — sticky order form */}
             <div className="lg:col-span-1">
-              <div className="sticky top-24 bg-white border border-gray-100 rounded-2xl shadow-lg p-6">
+              <div className="sticky top-24 bg-white border border-neutral-200 p-6">
                 <OrderCallForm estateId={estate.id} estateTitle={t('title')} />
               </div>
             </div>
@@ -469,7 +469,7 @@ export default async function EstateDetailPage({ params }: Props) {
           {/* Similar estates */}
           {similar.length > 0 && (
             <div className="mt-16">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6">Biens similaires</h2>
+              <h2 className="text-2xl font-display font-medium text-neutral-900 mb-6">Biens similaires</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {similar.map((s) => (
                   <EstateCard
