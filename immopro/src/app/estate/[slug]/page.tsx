@@ -24,11 +24,11 @@ async function getEstate(slug: string) {
     include: {
       category: true,
       images: { orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }] },
-      properties: { include: { propertyType: true } },
-      equipments: { include: { equipmentType: true } },
-      functionalities: { include: { functionalityType: true } },
-      nearbyPlaces: { include: { nearbyType: true } },
-      legalPapers: { include: { legalPaperType: true } },
+      properties: { include: { propertyType: { include: { subCategory: true } } } },
+      equipments: { include: { equipmentType: { include: { subCategory: true } } } },
+      functionalities: { include: { functionalityType: { include: { subCategory: true } } } },
+      nearbyPlaces: { include: { nearbyType: { include: { subCategory: true } } } },
+      legalPapers: { include: { legalPaperType: { include: { subCategory: true } } } },
     },
   })
 }
@@ -102,6 +102,30 @@ function groupByTypeCategory(
     ungrouped.functionalities.length > 0 || ungrouped.nearbyPlaces.length > 0 || ungrouped.legalPapers.length > 0
   if (hasUngrouped) groups.push(ungrouped)
 
+  return groups
+}
+
+interface SubCatGroup<T> {
+  name: string;
+  items: T[];
+}
+
+function groupBySubCat<T extends { propertyType?: { subCategoryId?: string | null; subCategory?: { nameFr: string } | null }; equipmentType?: { subCategoryId?: string | null; subCategory?: { nameFr: string } | null }; functionalityType?: { subCategoryId?: string | null; subCategory?: { nameFr: string } | null }; nearbyType?: { subCategoryId?: string | null; subCategory?: { nameFr: string } | null }; legalPaperType?: { subCategoryId?: string | null; subCategory?: { nameFr: string } | null } }>(items: T[], typeKey: 'propertyType' | 'equipmentType' | 'functionalityType' | 'nearbyType' | 'legalPaperType'): SubCatGroup<T>[] {
+  const map = new Map<string, SubCatGroup<T>>()
+  const ungrouped: T[] = []
+  for (const item of items) {
+    const typeInfo = (item as any)[typeKey]
+    if (typeInfo?.subCategoryId && typeInfo?.subCategory) {
+      if (!map.has(typeInfo.subCategoryId)) {
+        map.set(typeInfo.subCategoryId, { name: typeInfo.subCategory.nameFr, items: [] })
+      }
+      map.get(typeInfo.subCategoryId)!.items.push(item)
+    } else {
+      ungrouped.push(item)
+    }
+  }
+  const groups = Array.from(map.values())
+  if (ungrouped.length > 0) groups.push({ name: '', items: ungrouped })
   return groups
 }
 
@@ -263,65 +287,100 @@ export default async function EstateDetailPage({ params }: Props) {
                   <h2 className="text-lg font-semibold text-gray-900 border-b border-gray-100 pb-2">{group.categoryName}</h2>
 
                   {/* Properties */}
-                  {group.properties.length > 0 && (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {group.properties.map((p) => (
-                        <div key={p.id} className="flex items-center justify-between px-3 py-2 bg-green-50 border border-green-100 rounded-lg text-sm">
-                          <span className="text-green-700 font-medium">{p.propertyType.nameFr}</span>
-                          {p.value && (
-                            <span className="text-green-900 font-bold">{p.value}{p.propertyType.unit ? ` ${p.propertyType.unit}` : ''}</span>
-                          )}
+                  {group.properties.length > 0 && (() => {
+                    const subGroups = groupBySubCat(group.properties, 'propertyType')
+                    const hasSub = subGroups.length > 1 || (subGroups.length === 1 && subGroups[0].name !== '')
+                    return subGroups.map((sg, si) => (
+                      <div key={si}>
+                        {hasSub && sg.name && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          {sg.items.map((p) => (
+                            <div key={p.id} className="flex items-center justify-between px-3 py-2 bg-green-50 border border-green-100 rounded-lg text-sm">
+                              <span className="text-green-700 font-medium">{p.propertyType.nameFr}</span>
+                              {p.value && (
+                                <span className="text-green-900 font-bold">{p.value}{p.propertyType.unit ? ` ${p.propertyType.unit}` : ''}</span>
+                              )}
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      </div>
+                    ))
+                  })()}
 
                   {/* Equipment */}
-                  {group.equipments.length > 0 && (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {group.equipments.map((e) => (
-                        <div key={e.id} className="flex items-center gap-2 text-sm text-gray-700">
-                          <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                          {e.equipmentType.nameFr}
+                  {group.equipments.length > 0 && (() => {
+                    const subGroups = groupBySubCat(group.equipments, 'equipmentType')
+                    const hasSub = subGroups.length > 1 || (subGroups.length === 1 && subGroups[0].name !== '')
+                    return subGroups.map((sg, si) => (
+                      <div key={si}>
+                        {hasSub && sg.name && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          {sg.items.map((e) => (
+                            <div key={e.id} className="flex items-center gap-2 text-sm text-gray-700">
+                              <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                              {e.equipmentType.nameFr}
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      </div>
+                    ))
+                  })()}
 
                   {/* Functionalities */}
-                  {group.functionalities.length > 0 && (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {group.functionalities.map((f) => (
-                        <div key={f.id} className="flex items-center gap-2 text-sm text-gray-700">
-                          <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                          {f.functionalityType.nameFr}
+                  {group.functionalities.length > 0 && (() => {
+                    const subGroups = groupBySubCat(group.functionalities, 'functionalityType')
+                    const hasSub = subGroups.length > 1 || (subGroups.length === 1 && subGroups[0].name !== '')
+                    return subGroups.map((sg, si) => (
+                      <div key={si}>
+                        {hasSub && sg.name && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          {sg.items.map((f) => (
+                            <div key={f.id} className="flex items-center gap-2 text-sm text-gray-700">
+                              <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                              {f.functionalityType.nameFr}
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      </div>
+                    ))
+                  })()}
 
                   {/* Nearby */}
-                  {group.nearbyPlaces.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {group.nearbyPlaces.map((n) => (
-                        <span key={n.id} className="px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-full text-sm text-blue-700">
-                          {n.nearbyType.nameFr}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                  {group.nearbyPlaces.length > 0 && (() => {
+                    const subGroups = groupBySubCat(group.nearbyPlaces, 'nearbyType')
+                    const hasSub = subGroups.length > 1 || (subGroups.length === 1 && subGroups[0].name !== '')
+                    return subGroups.map((sg, si) => (
+                      <div key={si}>
+                        {hasSub && sg.name && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        <div className="flex flex-wrap gap-2">
+                          {sg.items.map((n) => (
+                            <span key={n.id} className="px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-full text-sm text-blue-700">
+                              {n.nearbyType.nameFr}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))
+                  })()}
 
                   {/* Legal papers */}
-                  {group.legalPapers.length > 0 && (
-                    <div className="grid grid-cols-2 gap-2">
-                      {group.legalPapers.map((l) => (
-                        <div key={l.id} className="flex items-center gap-2 text-sm text-gray-700">
-                          <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                          {l.legalPaperType.nameFr}
+                  {group.legalPapers.length > 0 && (() => {
+                    const subGroups = groupBySubCat(group.legalPapers, 'legalPaperType')
+                    const hasSub = subGroups.length > 1 || (subGroups.length === 1 && subGroups[0].name !== '')
+                    return subGroups.map((sg, si) => (
+                      <div key={si}>
+                        {hasSub && sg.name && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        <div className="grid grid-cols-2 gap-2">
+                          {sg.items.map((l) => (
+                            <div key={l.id} className="flex items-center gap-2 text-sm text-gray-700">
+                              <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                              {l.legalPaperType.nameFr}
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      </div>
+                    ))
+                  })()}
                 </div>
               ))}
 

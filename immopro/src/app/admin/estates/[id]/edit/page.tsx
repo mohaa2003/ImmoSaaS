@@ -21,11 +21,11 @@ export default async function EditEstatePage({ params }: { params: { id: string 
       prisma.typeCategory.findMany({
         orderBy: { order: 'asc' },
         include: {
-          properties: { orderBy: { nameFr: 'asc' }, include: { estateCategories: { include: { category: true } } } },
-          equipmentTypes: { orderBy: { nameFr: 'asc' } },
-          functionalityTypes: { orderBy: { nameFr: 'asc' } },
-          nearbyTypes: { orderBy: { nameFr: 'asc' } },
-          legalPaperTypes: { orderBy: { nameFr: 'asc' } },
+          properties: { orderBy: { nameFr: 'asc' }, include: { estateCategories: { include: { category: true } }, subCategory: true } },
+          equipmentTypes: { orderBy: { nameFr: 'asc' }, include: { subCategory: true } },
+          functionalityTypes: { orderBy: { nameFr: 'asc' }, include: { subCategory: true } },
+          nearbyTypes: { orderBy: { nameFr: 'asc' }, include: { subCategory: true } },
+          legalPaperTypes: { orderBy: { nameFr: 'asc' }, include: { subCategory: true } },
         },
       }),
     ]);

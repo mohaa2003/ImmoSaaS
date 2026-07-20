@@ -498,6 +498,14 @@ RBAC Rules:
 |------|------|--------|
 | Sub-category move `<select>` missing `value` prop — dropdown showed first option as selected instead of the item's actual sub-category | `admin/types/page.tsx` | ✅ Fixed |
 
+### Sub-Categories in Estate Form + Detail Page ✅
+| Task | File | Status |
+|------|------|--------|
+| Added `subCategory: true` to Prisma queries in admin new/edit estate pages so items carry sub-category info | `admin/estates/new/page.tsx`, `admin/estates/[id]/edit/page.tsx` | ✅ Fixed |
+| Added `subCategory: true` to `getEstate()` Prisma query on detail page | `app/estate/[slug]/page.tsx` | ✅ Fixed |
+| Added `groupBySubCat()` helper + sub-category header rendering per type within each category group | `app/estate/[slug]/page.tsx` | ✅ Fixed |
+| EstateForm.tsx already had `groupBySubCategory()` logic — now receives sub-category data from server pages | `components/admin/EstateForm.tsx` | ✅ Working |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
