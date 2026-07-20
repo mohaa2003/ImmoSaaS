@@ -106,43 +106,47 @@ export default function EstateGallery({ images, videoUrl, title }: EstateGallery
         {/* Smaller items */}
         {mediaItems.length > 1 && (
           <div className="grid grid-cols-2 auto-rows-fr gap-3 h-full">
-            {mediaItems.slice(1, 5).map((item, i) => (
-              <div
-                key={item.id}
-                className="relative cursor-pointer group overflow-hidden rounded-lg"
-                onClick={() => openLightbox(i + 1)}
-              >
-                {item.type === 'video' ? (
-                  <div className="w-full h-full bg-gray-900 flex items-center justify-center relative">
-                    <img
-                      src={`https://img.youtube.com/vi/${getVideoEmbed(item.url)?.split('/').pop()}/hqdefault.jpg`}
-                      alt={item.alt || 'Video'}
-                      className="w-full h-full object-cover"
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                      <div className="w-10 h-10 bg-white/90 rounded-full flex items-center justify-center">
-                        <Play className="w-5 h-5 text-gray-900 ml-0.5" />
+            {mediaItems.slice(1, 5).map((item, i) => {
+              const actualIndex = i + 1
+              const isLastVisible = i === 3
+              const hasMore = mediaItems.length > 5
+              return (
+                <div
+                  key={item.id}
+                  className="relative cursor-pointer group overflow-hidden rounded-lg"
+                  onClick={() => openLightbox(actualIndex)}
+                >
+                  {item.type === 'video' ? (
+                    <div className="w-full h-full bg-gray-900 flex items-center justify-center relative">
+                      <img
+                        src={`https://img.youtube.com/vi/${getVideoEmbed(item.url)?.split('/').pop()}/hqdefault.jpg`}
+                        alt={item.alt || 'Video'}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                        <div className="w-10 h-10 bg-white/90 rounded-full flex items-center justify-center">
+                          <Play className="w-5 h-5 text-gray-900 ml-0.5" />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ) : (
-                  <Image
-                    src={item.url}
-                    alt={item.alt || title}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                )}
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
-                {/* +N overlay on last visible if more exist */}
-                {i === 3 && mediaItems.length > 5 && (
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                    <span className="text-white text-xl font-bold">+{mediaItems.length - 5}</span>
-                  </div>
-                )}
-              </div>
-            ))}
+                  ) : (
+                    <Image
+                      src={item.url}
+                      alt={item.alt || title}
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+                  {isLastVisible && hasMore && (
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                      <span className="text-white text-xl font-bold">+{mediaItems.length - 5}</span>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
         )}
       </div>
@@ -182,6 +186,7 @@ export default function EstateGallery({ images, videoUrl, title }: EstateGallery
             ) : (
               <div className="relative w-full max-h-[80vh] aspect-[4/3]">
                 <Image
+                  key={activeIndex}
                   src={mediaItems[activeIndex].url}
                   alt={mediaItems[activeIndex].alt || title}
                   fill

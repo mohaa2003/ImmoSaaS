@@ -532,6 +532,15 @@ RBAC Rules:
 | Fix: secondary grid uses `auto-rows-fr` instead of `grid-rows-2` to guarantee equal row height distribution for absolutely-positioned `Image fill` children | `components/estate/EstateGallery.tsx` | ✅ Fixed |
 | Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
 
+### Gallery Lightbox Persistence Fix + Image Upload Limit ✅
+| Task | File | Status |
+|------|------|--------|
+| **Root cause**: lightbox `Image` with `fill` lacked `key` prop — Next.js doesn't remount the internal `<img>` on src change without a key, causing the 5th image to persist when navigating | `components/estate/EstateGallery.tsx` | ✅ Fixed |
+| Added `key={activeIndex}` to lightbox `Image` to force remount on navigation | `components/estate/EstateGallery.tsx` | ✅ Fixed |
+| `MAX_IMAGES` in public submission form: 10 → 20 | `app/deposer/page.tsx` | ✅ Updated |
+| Admin form has no image limit (uploads one-by-one to `/api/upload`) | `components/admin/EstateForm.tsx` | ✅ No change needed |
+| Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)

@@ -14,7 +14,7 @@ interface Category { id: string; nameFr: string; nameAr: string; nameEn: string;
 interface TypeItem { id: string; nameFr: string; nameAr: string; nameEn: string; icon?: string | null; valueType?: string; unit?: string; subCategoryId?: string | null; subCategory?: { id: string; nameFr: string } | null; estateCategories?: Array<{ categoryId: string }> }
 interface UploadedImage { url: string; publicId: string; width: number; height: number }
 
-const MAX_IMAGES = 10
+const MAX_IMAGES = 20
 const MAX_FILE_SIZE = 8 * 1024 * 1024
 
 export default function DeposerPage() {
