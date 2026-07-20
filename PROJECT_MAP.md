@@ -487,6 +487,12 @@ RBAC Rules:
 | `EstateForm.tsx` sections useMemo sorts merged items by `nameFr` across all type models | `components/admin/EstateForm.tsx` | ✅ Fixed |
 | `groupByTypeCategory()` sorts items within each group by type `nameFr` | `app/estate/[slug]/page.tsx` | ✅ Fixed |
 
+### Move Feature Root Cause Fix ✅
+| Task | File | Status |
+|------|------|--------|
+| **ROOT CAUSE**: `getItemsForCategory()` used `SECTION_KEY_MAP` to return only ONE type array per slug-mapped category. Moving an EquipmentType to `installations-proches` put it in `cat.equipmentTypes`, but the function only returned `cat.nearbyTypes` — making moved items invisible on the types page | `admin/types/page.tsx` | ✅ Fixed |
+| `getItemsForCategory()` now always merges ALL 5 type arrays regardless of slug, so cross-type moves are displayed correctly | `admin/types/page.tsx` | ✅ Fixed |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)

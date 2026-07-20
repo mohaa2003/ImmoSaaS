@@ -67,8 +67,6 @@ const ENDPOINT_MAP: Record<string, string> = {
 };
 
 function getItemsForCategory(cat: TypeCategory): TypeItem[] {
-  const key = SECTION_KEY_MAP[cat.slug]
-  if (key && (cat as any)[key]) return (cat as any)[key] as TypeItem[]
   const all = [
     ...(cat.properties || []),
     ...(cat.equipmentTypes || []),
