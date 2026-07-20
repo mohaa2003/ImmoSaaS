@@ -125,7 +125,7 @@ function groupBySubCat<T extends { propertyType?: { subCategoryId?: string | nul
     }
   }
   const groups = Array.from(map.values())
-  if (ungrouped.length > 0) groups.push({ name: '', items: ungrouped })
+  if (ungrouped.length > 0) groups.push({ name: 'Autres', items: ungrouped })
   return groups
 }
 
@@ -289,10 +289,10 @@ export default async function EstateDetailPage({ params }: Props) {
                   {/* Properties */}
                   {group.properties.length > 0 && (() => {
                     const subGroups = groupBySubCat(group.properties, 'propertyType')
-                    const hasSub = subGroups.length > 1 || (subGroups.length === 1 && subGroups[0].name !== '')
+                    const hasSub = subGroups.length > 1
                     return subGroups.map((sg, si) => (
                       <div key={si}>
-                        {hasSub && sg.name && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        {hasSub && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {sg.items.map((p) => (
                             <div key={p.id} className="flex items-center justify-between px-3 py-2 bg-green-50 border border-green-100 rounded-lg text-sm">
@@ -310,10 +310,10 @@ export default async function EstateDetailPage({ params }: Props) {
                   {/* Equipment */}
                   {group.equipments.length > 0 && (() => {
                     const subGroups = groupBySubCat(group.equipments, 'equipmentType')
-                    const hasSub = subGroups.length > 1 || (subGroups.length === 1 && subGroups[0].name !== '')
+                    const hasSub = subGroups.length > 1
                     return subGroups.map((sg, si) => (
                       <div key={si}>
-                        {hasSub && sg.name && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        {hasSub && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {sg.items.map((e) => (
                             <div key={e.id} className="flex items-center gap-2 text-sm text-gray-700">
@@ -329,10 +329,10 @@ export default async function EstateDetailPage({ params }: Props) {
                   {/* Functionalities */}
                   {group.functionalities.length > 0 && (() => {
                     const subGroups = groupBySubCat(group.functionalities, 'functionalityType')
-                    const hasSub = subGroups.length > 1 || (subGroups.length === 1 && subGroups[0].name !== '')
+                    const hasSub = subGroups.length > 1
                     return subGroups.map((sg, si) => (
                       <div key={si}>
-                        {hasSub && sg.name && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        {hasSub && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {sg.items.map((f) => (
                             <div key={f.id} className="flex items-center gap-2 text-sm text-gray-700">
@@ -348,10 +348,10 @@ export default async function EstateDetailPage({ params }: Props) {
                   {/* Nearby */}
                   {group.nearbyPlaces.length > 0 && (() => {
                     const subGroups = groupBySubCat(group.nearbyPlaces, 'nearbyType')
-                    const hasSub = subGroups.length > 1 || (subGroups.length === 1 && subGroups[0].name !== '')
+                    const hasSub = subGroups.length > 1
                     return subGroups.map((sg, si) => (
                       <div key={si}>
-                        {hasSub && sg.name && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        {hasSub && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
                         <div className="flex flex-wrap gap-2">
                           {sg.items.map((n) => (
                             <span key={n.id} className="px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-full text-sm text-blue-700">
@@ -366,10 +366,10 @@ export default async function EstateDetailPage({ params }: Props) {
                   {/* Legal papers */}
                   {group.legalPapers.length > 0 && (() => {
                     const subGroups = groupBySubCat(group.legalPapers, 'legalPaperType')
-                    const hasSub = subGroups.length > 1 || (subGroups.length === 1 && subGroups[0].name !== '')
+                    const hasSub = subGroups.length > 1
                     return subGroups.map((sg, si) => (
                       <div key={si}>
-                        {hasSub && sg.name && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
+                        {hasSub && <h3 className="text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">{sg.name}</h3>}
                         <div className="grid grid-cols-2 gap-2">
                           {sg.items.map((l) => (
                             <div key={l.id} className="flex items-center gap-2 text-sm text-gray-700">

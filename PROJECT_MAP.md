@@ -505,6 +505,7 @@ RBAC Rules:
 | Added `subCategory: true` to `getEstate()` Prisma query on detail page | `app/estate/[slug]/page.tsx` | ✅ Fixed |
 | Added `groupBySubCat()` helper + sub-category header rendering per type within each category group | `app/estate/[slug]/page.tsx` | ✅ Fixed |
 | EstateForm.tsx already had `groupBySubCategory()` logic — now receives sub-category data from server pages | `components/admin/EstateForm.tsx` | ✅ Working |
+| Uncategorized items on detail page now labeled "Autres" matching admin form behavior | `app/estate/[slug]/page.tsx` | ✅ Fixed |
 
 ## [ORPHANS & PENDING]
 
