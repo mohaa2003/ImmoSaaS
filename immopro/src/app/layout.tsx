@@ -28,6 +28,9 @@ export const metadata: Metadata = {
     url: process.env.NEXT_PUBLIC_APP_URL,
     siteName: 'ImmoPro',
   },
+  other: {
+    'facebook-domain-verification': '63l7p6azsx937kcruljpzhnik6ldgj',
+  },
 }
 
 export default function RootLayout({

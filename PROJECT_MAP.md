@@ -549,6 +549,12 @@ RBAC Rules:
 | Updated `imagesHint` text from "10 images maximum" to "20 images maximum" in English locale | `i18n/locales/en/index.ts` | ✅ Fixed |
 | Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
 
+### Meta Pixel Domain Verification ✅
+| Task | File | Status |
+|------|------|--------|
+| Added `facebook-domain-verification` meta tag via Next.js `metadata.other` in root layout | `app/layout.tsx` | ✅ Fixed |
+| Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
