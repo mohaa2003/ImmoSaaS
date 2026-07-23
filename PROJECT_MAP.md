@@ -555,6 +555,14 @@ RBAC Rules:
 | Added `facebook-domain-verification` meta tag via Next.js `metadata.other` in root layout | `app/layout.tsx` | ✅ Fixed |
 | Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
 
+### Meta Pixel Integration ✅
+| Task | File | Status |
+|------|------|--------|
+| Meta Pixel init + PageView via inline `<script dangerouslySetInnerHTML>` in root layout, reads `NEXT_PUBLIC_FB_PIXEL_ID` env var | `app/layout.tsx` | ✅ Fixed |
+| `<noscript>` fallback `<img>` for non-JS users | `app/layout.tsx` | ✅ Fixed |
+| Client component: fires `fbq('track', 'PageView')` on every App Router client-side navigation via `usePathname()` | `components/layout/FbPixel.tsx` | ✅ Created |
+| Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
