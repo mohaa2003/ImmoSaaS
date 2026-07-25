@@ -577,6 +577,13 @@ RBAC Rules:
 | Added `<SpeedInsights />` component to root layout | `app/layout.tsx` | ✅ Fixed |
 | Build verified: `npx next build` compilation passes | — | ✅ Verified |
 
+### Google Analytics ✅
+| Task | File | Status |
+|------|------|--------|
+| gtag.js loaded via inline `<script async>` in root layout, reads `NEXT_PUBLIC_GA_MEASUREMENT_ID` env var | `app/layout.tsx` | ✅ Fixed |
+| Client component: sends `gtag('config', ...)` with `page_path` on every App Router client-side navigation via `usePathname()` | `components/layout/GaAnalytics.tsx` | ✅ Created |
+| Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)

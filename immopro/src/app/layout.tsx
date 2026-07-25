@@ -8,6 +8,7 @@ import I18nProvider from '@/i18n/provider'
 import LocaleSync from '@/components/layout/LocaleSync'
 import Providers from '@/components/layout/Providers'
 import FbPixel from '@/components/layout/FbPixel'
+import GaAnalytics from '@/components/layout/GaAnalytics'
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -62,6 +63,21 @@ export default function RootLayout({
           />
         </noscript>
         <FbPixel />
+        <script
+          async
+          src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}`}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', '${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}');
+            `,
+          }}
+        />
+        <GaAnalytics />
         <Analytics />
         <SpeedInsights />
         <Providers>
