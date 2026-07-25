@@ -563,6 +563,13 @@ RBAC Rules:
 | Client component: fires `fbq('track', 'PageView')` on every App Router client-side navigation via `usePathname()` | `components/layout/FbPixel.tsx` | ✅ Created |
 | Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
 
+### Vercel Analytics ✅
+| Task | File | Status |
+|------|------|--------|
+| Installed `@vercel/analytics` package | `package.json` | ✅ Installed |
+| Added `<Analytics />` component to root layout | `app/layout.tsx` | ✅ Fixed |
+| Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
