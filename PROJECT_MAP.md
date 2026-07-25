@@ -570,6 +570,13 @@ RBAC Rules:
 | Added `<Analytics />` component to root layout | `app/layout.tsx` | ✅ Fixed |
 | Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
 
+### Vercel Speed Insights ✅
+| Task | File | Status |
+|------|------|--------|
+| Installed `@vercel/speed-insights` package | `package.json` | ✅ Installed |
+| Added `<SpeedInsights />` component to root layout | `app/layout.tsx` | ✅ Fixed |
+| Build verified: `npx next build` compilation passes | — | ✅ Verified |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)

@@ -2,6 +2,7 @@
 import type { Metadata } from 'next'
 import { Playfair_Display, DM_Sans } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 import './globals.css'
 import I18nProvider from '@/i18n/provider'
 import LocaleSync from '@/components/layout/LocaleSync'
@@ -62,6 +63,7 @@ export default function RootLayout({
         </noscript>
         <FbPixel />
         <Analytics />
+        <SpeedInsights />
         <Providers>
           <I18nProvider>
             <LocaleSync />
