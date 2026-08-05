@@ -1,4 +1,6 @@
 // src/app/page.tsx
+import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
@@ -7,17 +9,34 @@ import EstatesSection from '@/components/estate/EstatesSection'
 import DemandSection from '@/components/forms/DemandSection'
 import AboutSection from '@/components/layout/AboutSection'
 import TestimonialsSection from '@/components/layout/TestimonialsSection'
+import MarketingLanding from '@/components/marketing/MarketingLanding'
 import { prisma } from '@/lib/prisma'
+import { getTenant, isAgencyUsable } from '@/lib/tenant'
 
-export const revalidate = 60 // ISR: revalidate every 60s
+export const dynamic = 'force-dynamic'
 
-async function getInitialData() {
+export async function generateMetadata(): Promise<Metadata> {
+  const { agency } = await getTenant()
+  if (!agency) {
+    return {
+      title: 'ImmoPro SaaS – Plateforme immobilière multi-agences',
+      description:
+        "Créez votre agence immobilière en ligne en quelques minutes. Portail trilingue, sous-domaine dédié, gestion complète des biens, clients et ventes. Essai gratuit 14 jours.",
+    }
+  }
+  return {
+    title: `${agency.name} – Agence Immobilière`,
+    description: `Découvrez les biens immobiliers de ${agency.name} : vente et location d'appartements, villas, locaux commerciaux.`,
+  }
+}
+
+async function getAgencyData(agencyId: string) {
   const [categories, settings] = await Promise.all([
     prisma.category.findMany({
-      where: { isActive: true },
+      where: { isActive: true, agencyId },
       orderBy: { order: 'asc' },
     }),
-    prisma.siteSettings.findMany(),
+    prisma.siteSettings.findMany({ where: { agencyId } }),
   ])
 
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]))
@@ -25,11 +44,24 @@ async function getInitialData() {
 }
 
 export default async function HomePage() {
-  const { categories, settings } = await getInitialData()
+  const { agency, slug } = await getTenant()
+
+  // Apex domain (immoprodz.com) or unknown subdomain → marketing landing.
+  if (!agency || !slug) {
+    return <MarketingLanding />
+  }
+
+  // Locked / expired trial → trial-expired page.
+  if (!isAgencyUsable(agency)) {
+    redirect('/trial-expired')
+  }
+
+  const { categories, settings } = await getAgencyData(agency.id)
+  const brand = { name: agency.name, logoUrl: agency.logoUrl, primaryColor: agency.primaryColor }
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar settings={settings} />
+      <Navbar settings={settings} agency={brand} />
       <main>
         <section id="home">
           <HeroSection />
@@ -47,7 +79,7 @@ export default async function HomePage() {
           <TestimonialsSection />
         </section>
       </main>
-      <Footer settings={settings} />
+      <Footer settings={settings} agency={brand} />
     </div>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { MessageCircle, Trash2, CheckCircle, Clock, Eye, XCircle, Loader2, Building2 } from 'lucide-react';
+import AdminPagination from '@/components/admin/AdminPagination';
 
 interface Order {
   id: string;
@@ -25,6 +26,8 @@ export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   useEffect(() => {
     fetch('/api/orders')
@@ -48,6 +51,9 @@ export default function AdminOrdersPage() {
   };
 
   const filtered = filter ? orders.filter((o) => o.status === filter) : orders;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
     <div className="p-6">
@@ -56,7 +62,7 @@ export default function AdminOrdersPage() {
           <h1 className="text-2xl font-bold text-gray-900">Demandes de rappel</h1>
           <p className="text-gray-500 text-sm mt-1">{filtered.length} demande(s)</p>
         </div>
-        <select value={filter} onChange={(e) => setFilter(e.target.value)} className="input-field w-auto">
+        <select value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }} className="input-field w-auto">
           <option value="">Tous les statuts</option>
           {Object.entries(STATUS).map(([k, v]) => (
             <option key={k} value={k}>{v.label}</option>
@@ -71,7 +77,7 @@ export default function AdminOrdersPage() {
           {filtered.length === 0 && (
             <div className="text-center py-12 text-gray-400">Aucune demande de rappel</div>
           )}
-          {filtered.map((order) => {
+          {paginated.map((order) => {
             const s = STATUS[order.status as keyof typeof STATUS] || STATUS.NEW;
             const StatusIcon = s.icon;
             const whatsappNum = order.whatsapp.replace(/\D/g, '');
@@ -156,6 +162,12 @@ export default function AdminOrdersPage() {
           })}
         </div>
       )}
+      <AdminPagination
+        page={currentPage}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

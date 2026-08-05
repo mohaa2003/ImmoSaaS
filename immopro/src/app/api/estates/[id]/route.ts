@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { resolveAgencyId } from '@/lib/tenant'
 import { z } from 'zod'
 
 const fullInclude = {
@@ -17,7 +18,9 @@ const fullInclude = {
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const estate = await prisma.estate.findUnique({ where: { id: params.id }, include: fullInclude })
+    const agencyId = await resolveAgencyId()
+    if (!agencyId) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    const estate = await prisma.estate.findFirst({ where: { id: params.id, agencyId }, include: fullInclude })
     if (!estate) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     return NextResponse.json(estate)
   } catch (error) {
@@ -59,6 +62,8 @@ const updateSchema = z.object({
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const body = await req.json()
@@ -76,6 +81,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const updateData: Record<string, unknown> = { ...scalarFields }
     // Fix empty ownerId → null
     updateData.ownerId = (ownerId === '' || ownerId === undefined) ? null : ownerId
+
+    // Verify ownership before mutating
+    const existing = await prisma.estate.findFirst({ where: { id, agencyId }, select: { id: true } })
+    if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     // Update scalar fields
     await prisma.estate.update({ where: { id }, data: updateData })
@@ -162,9 +171,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const id = params.id
+    const existing = await prisma.estate.findFirst({ where: { id, agencyId }, select: { id: true } })
+    if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     // Delete records that don't have cascade configured
     await prisma.sale.deleteMany({ where: { estateId: id } })
     await prisma.order.deleteMany({ where: { estateId: id } })

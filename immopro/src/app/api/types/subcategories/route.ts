@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { resolveAgencyId } from '@/lib/tenant'
 
 export async function GET() {
+  const agencyId = await resolveAgencyId()
+  if (!agencyId) return NextResponse.json([])
   const subCategories = await prisma.typeSubCategory.findMany({
+    where: { agencyId },
     orderBy: { order: 'asc' },
     include: {
       category: true,
@@ -21,6 +25,8 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { nameFr, nameAr, nameEn, categoryId } = await req.json()
   if (!nameFr) return NextResponse.json({ error: 'nameFr requis' }, { status: 400 })
@@ -31,6 +37,7 @@ export async function POST(req: NextRequest) {
   try {
     const subCategory = await prisma.typeSubCategory.create({
       data: {
+        agencyId,
         nameFr,
         nameAr: nameAr || '',
         nameEn: nameEn || '',

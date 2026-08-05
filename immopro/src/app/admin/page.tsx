@@ -11,28 +11,29 @@ async function safeCount(fn: () => Promise<number>): Promise<number> {
   try { return await fn(); } catch { return 0; }
 }
 
-async function getDashboardData() {
+async function getDashboardData(agencyId: string) {
   // Run in small sequential batches to avoid exhausting the connection pool
   const [totalEstates, availableEstates] = await Promise.all([
-    safeCount(() => prisma.estate.count()),
-    safeCount(() => prisma.estate.count({ where: { status: 'AVAILABLE' } })),
+    safeCount(() => prisma.estate.count({ where: { agencyId } })),
+    safeCount(() => prisma.estate.count({ where: { status: 'AVAILABLE', agencyId } })),
   ]);
 
   const [totalOwners, totalClients] = await Promise.all([
-    safeCount(() => prisma.owner.count()),
-    safeCount(() => prisma.client.count()),
+    safeCount(() => prisma.owner.count({ where: { agencyId } })),
+    safeCount(() => prisma.client.count({ where: { agencyId } })),
   ]);
 
   const [totalOrders, pendingOrders, totalDemands] = await Promise.all([
-    safeCount(() => prisma.order.count()),
-    safeCount(() => prisma.order.count({ where: { status: 'NEW' } })),
-    safeCount(() => prisma.demand.count()),
+    safeCount(() => prisma.order.count({ where: { agencyId } })),
+    safeCount(() => prisma.order.count({ where: { status: 'NEW', agencyId } })),
+    safeCount(() => prisma.demand.count({ where: { agencyId } })),
   ]);
 
   // Sales aggregate separately — heavy query
   let salesStats = { _sum: { salePrice: null, commission: null, netRevenue: null }, _count: 0 };
   try {
     salesStats = await prisma.sale.aggregate({
+      where: { agencyId },
       _sum: { salePrice: true, commission: true, netRevenue: true },
       _count: true,
     }) as typeof salesStats;
@@ -42,6 +43,7 @@ async function getDashboardData() {
   let recentOrders: any[] = [];
   try {
     recentOrders = await prisma.order.findMany({
+      where: { agencyId },
       take: 5,
       orderBy: { createdAt: 'desc' },
       include: { estate: { include: { images: { take: 1 } } }, client: true },
@@ -51,6 +53,7 @@ async function getDashboardData() {
   let recentDemands: any[] = [];
   try {
     recentDemands = await prisma.demand.findMany({
+      where: { agencyId },
       take: 5,
       orderBy: { createdAt: 'desc' },
       include: { client: true },
@@ -66,7 +69,7 @@ async function getDashboardData() {
         SUM("salePrice")::float as total,
         SUM(commission)::float as commission
       FROM "sales"
-      WHERE "createdAt" >= NOW() - INTERVAL '6 months'
+      WHERE "agencyId" = ${agencyId} AND "createdAt" >= NOW() - INTERVAL '6 months'
       GROUP BY TO_CHAR("createdAt", 'Mon'), DATE_TRUNC('month', "createdAt")
       ORDER BY DATE_TRUNC('month', "createdAt")
     `;
@@ -82,7 +85,8 @@ async function getDashboardData() {
 
 export default async function AdminDashboard() {
   const session = await getServerSession(authOptions);
-  const data = await getDashboardData();
+  const agencyId = (session?.user as any)?.agencyId as string | undefined;
+  const data = await getDashboardData(agencyId || 'none');
 
   const statCards = [
     { title: 'Biens immobiliers', value: data.totalEstates, sub: `${data.availableEstates} disponibles`, icon: Building2, color: 'bg-green-100 text-green-700' },

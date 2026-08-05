@@ -17,6 +17,8 @@ const saleSchema = z.object({
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const body = await req.json()
@@ -24,14 +26,15 @@ export async function POST(req: NextRequest) {
     const netRevenue = data.salePrice - data.commission
 
     // Get estate transaction type
-    const estate = await prisma.estate.findUnique({
-      where: { id: data.estateId },
+    const estate = await prisma.estate.findFirst({
+      where: { id: data.estateId, agencyId },
       select: { transaction: true },
     })
     if (!estate) return NextResponse.json({ error: 'Bien introuvable' }, { status: 404 })
 
     const sale = await prisma.sale.create({
       data: {
+        agencyId,
         estateId: data.estateId,
         clientId: data.clientId || null,
         transaction: estate.transaction,
@@ -66,6 +69,8 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const { searchParams } = new URL(req.url)
@@ -74,6 +79,7 @@ export async function GET(req: NextRequest) {
 
     const [sales, total, agg] = await Promise.all([
       prisma.sale.findMany({
+        where: { agencyId },
         include: {
           estate: { select: { id: true, titleFr: true, city: true, transaction: true } },
           client: true,
@@ -82,8 +88,9 @@ export async function GET(req: NextRequest) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.sale.count(),
+      prisma.sale.count({ where: { agencyId } }),
       prisma.sale.aggregate({
+        where: { agencyId },
         _sum: { salePrice: true, commission: true, netRevenue: true },
         _count: true,
       }),

@@ -3,23 +3,38 @@
 import Link from 'next/link'
 import { Phone, Mail, MapPin, Facebook, Instagram, ArrowUpRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import type { AgencyBrand } from '@/components/layout/Navbar'
 
 interface Props {
   settings?: Record<string, string>
+  agency?: AgencyBrand | null
 }
 
-export default function Footer({ settings }: Props) {
+export default function Footer({ settings, agency }: Props) {
   const t = useTranslations('footer')
   const tc = useTranslations('common')
+
+  const agencyName = agency?.name || settings?.agency_name || 'ImmoPro'
+  const primaryColor = agency?.primaryColor || '#16a34a'
+  const logoUrl = agency?.logoUrl || null
 
   return (
     <footer className="bg-neutral-900 text-white pt-20 pb-8">
       <div className="container-main">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
           <div>
-            <h3 className="font-display text-xl font-bold mb-4">
-              {settings?.agency_name || 'ImmoPro'}
-            </h3>
+            <div className="flex items-center gap-3 mb-4">
+              {logoUrl ? (
+                <img src={logoUrl} alt={agencyName} className="w-10 h-10 rounded-lg object-cover" />
+              ) : (
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
+                  <span className="text-white font-bold">IP</span>
+                </div>
+              )}
+              <h3 className="font-display text-xl font-bold">
+                {agencyName}
+              </h3>
+            </div>
             <p className="text-neutral-400 text-sm leading-relaxed mb-6">
               {t('description')}
             </p>

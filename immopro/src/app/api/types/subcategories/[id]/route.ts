@@ -6,6 +6,8 @@ import { authOptions } from '@/lib/auth'
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { nameFr, nameAr, nameEn, order } = await req.json()
   const data: Record<string, any> = {}
@@ -15,10 +17,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (order !== undefined) data.order = order
 
   try {
-    const subCategory = await prisma.typeSubCategory.update({
-      where: { id: params.id },
-      data,
-    })
+    const result = await prisma.typeSubCategory.updateMany({ where: { id: params.id, agencyId }, data })
+    if (result.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    const subCategory = await prisma.typeSubCategory.findFirst({ where: { id: params.id, agencyId } })
     return NextResponse.json(subCategory)
   } catch (e: any) {
     if (e?.code === 'P2002') {
@@ -31,7 +32,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-  await prisma.typeSubCategory.delete({ where: { id: params.id } })
+  const result = await prisma.typeSubCategory.deleteMany({ where: { id: params.id, agencyId } })
+  if (result.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   return NextResponse.json({ ok: true })
 }

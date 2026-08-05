@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Search, Edit2, Trash2, Loader2, X, Check, Phone, Mail } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import AdminPagination from '@/components/admin/AdminPagination';
 
 interface Owner {
   id: string;
@@ -28,6 +29,8 @@ export default function AdminOwnersPage() {
   const [editing, setEditing] = useState<Owner | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 12;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -125,14 +128,15 @@ export default function AdminOwnersPage() {
 
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <input type="text" placeholder="Rechercher..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 input-field max-w-sm" />
+        <input type="text" placeholder="Rechercher..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="pl-9 input-field max-w-sm" />
       </div>
 
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {owners.map((owner) => (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {owners.slice((page - 1) * pageSize, page * pageSize).map((owner) => (
             <div key={owner.id} className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between mb-3">
                 <div>
@@ -151,7 +155,14 @@ export default function AdminOwnersPage() {
             </div>
           ))}
           {owners.length === 0 && <div className="col-span-3 text-center py-12 text-gray-400">Aucun propriétaire trouvé</div>}
-        </div>
+          </div>
+          <AdminPagination
+            page={Math.min(page, Math.max(1, Math.ceil(owners.length / pageSize)))}
+            totalPages={Math.max(1, Math.ceil(owners.length / pageSize))}
+            totalItems={owners.length}
+            onPageChange={setPage}
+          />
+        </>
       )}
     </div>
   );

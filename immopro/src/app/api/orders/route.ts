@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { resolveAgencyId } from '@/lib/tenant'
 import { sendNewOrderNotification } from '@/lib/email'
 import { z } from 'zod'
 
@@ -13,27 +14,31 @@ const orderSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    const agencyId = await resolveAgencyId()
+    if (!agencyId) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+
     const body = await req.json()
     const data = orderSchema.parse(body)
 
-    const estate = await prisma.estate.findUnique({
-      where: { id: data.estateId },
+    const estate = await prisma.estate.findFirst({
+      where: { id: data.estateId, agencyId },
       select: { titleFr: true },
     })
     if (!estate) return NextResponse.json({ error: 'Estate not found' }, { status: 404 })
 
     // Create or find client automatically
     let client = await prisma.client.findFirst({
-      where: { whatsapp: data.whatsapp },
+      where: { whatsapp: data.whatsapp, agencyId },
     })
     if (!client) {
       client = await prisma.client.create({
-        data: { name: data.name, whatsapp: data.whatsapp },
+        data: { name: data.name, whatsapp: data.whatsapp, agencyId },
       })
     }
 
     const order = await prisma.order.create({
       data: {
+        agencyId,
         estateId: data.estateId,
         clientId: client.id,
         name: data.name,
@@ -44,6 +49,7 @@ export async function POST(req: NextRequest) {
 
     await prisma.notification.create({
       data: {
+        agencyId,
         type: 'NEW_ORDER',
         titleFr: 'Nouvelle demande d\'appel',
         message: `${data.name} (${data.whatsapp}) sur "${estate.titleFr}"`,
@@ -75,6 +81,8 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const { searchParams } = new URL(req.url)
@@ -82,7 +90,7 @@ export async function GET(req: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '50')
     const status = searchParams.get('status')
 
-    const where: any = {}
+    const where: any = { agencyId }
     if (status) where.status = status
 
     const [orders, total] = await Promise.all([

@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { resolveAgencyId } from '@/lib/tenant'
 import { z } from 'zod'
 
 export async function GET() {
   try {
+    const agencyId = await resolveAgencyId()
+    if (!agencyId) return NextResponse.json([])
     const categories = await prisma.category.findMany({
+      where: { agencyId },
       include: { _count: { select: { estates: true } } },
       orderBy: { order: 'asc' },
     })
@@ -32,12 +36,14 @@ function slugify(str: string) {
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const body = await req.json()
     const data = categorySchema.parse(body)
     const category = await prisma.category.create({
-      data: { ...data, slug: slugify(data.nameFr) },
+      data: { ...data, agencyId, slug: slugify(data.nameFr) },
     })
     return NextResponse.json(category, { status: 201 })
   } catch (error) {

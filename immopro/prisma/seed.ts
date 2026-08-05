@@ -1,6 +1,7 @@
 // prisma/seed.ts
-import { PrismaClient, TransactionType, EstateStatus } from '@prisma/client'
+import { PrismaClient, TransactionType, EstateStatus, AgencyStatus } from '@prisma/client'
 import bcrypt from 'bcryptjs'
+import { bootstrapAgencyDefaults } from '../src/lib/bootstrap'
 
 const prisma = new PrismaClient()
 
@@ -16,135 +17,58 @@ function slugify(text: string): string {
 async function main() {
   console.log('🌱 Seeding database...')
 
-  // Super Admin
+  // Platform Super Admin (no agency)
   const hashedPassword = await bcrypt.hash('Admin@123456', 12)
   await prisma.user.upsert({
     where: { email: 'admin@immopro.dz' },
-    update: {},
+    update: { role: 'PLATFORM_SUPER_ADMIN' },
     create: {
-      name: 'Super Admin',
+      name: 'Platform Super Admin',
       email: 'admin@immopro.dz',
       password: hashedPassword,
-      role: 'SUPER_ADMIN',
+      role: 'PLATFORM_SUPER_ADMIN',
     },
   })
 
-  // Categories
-  const categories = [
-    { nameFr: 'Local commercial', nameAr: 'محل تجاري', nameEn: 'Commercial Space', slug: 'local', icon: '🏪', order: 1 },
-    { nameFr: 'Studio', nameAr: 'استوديو', nameEn: 'Studio', slug: 'studio', icon: '🛋️', order: 2 },
-    { nameFr: 'Villa', nameAr: 'فيلا', nameEn: 'Villa', slug: 'villa', icon: '🏡', order: 3 },
-    { nameFr: 'Niveau de villa', nameAr: 'طابق فيلا', nameEn: 'Villa Floor', slug: 'niveau-villa', icon: '🏘️', order: 4 },
-    { nameFr: 'Appartement', nameAr: 'شقة', nameEn: 'Apartment', slug: 'appartement', icon: '🏢', order: 5 },
-    { nameFr: 'Bureau', nameAr: 'مكتب', nameEn: 'Office', slug: 'bureau', icon: '🏛️', order: 6 },
-    { nameFr: 'Terrain', nameAr: 'أرض', nameEn: 'Land', slug: 'terrain', icon: '🌳', order: 7 },
-  ]
+  // Default agency (ImmoPro) — the tenant for all seeded data
+  const trialEndsAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+  const agency = await prisma.agency.upsert({
+    where: { slug: 'immopro' },
+    update: {},
+    create: {
+      name: 'ImmoPro',
+      slug: 'immopro',
+      logoUrl: null,
+      primaryColor: '#16a34a',
+      status: AgencyStatus.ACTIVE,
+      trialEndsAt,
+    },
+  })
 
-  for (const cat of categories) {
-    await prisma.category.upsert({
-      where: { slug: cat.slug },
-      update: {},
-      create: cat,
-    })
-  }
+  const agencyId = agency.id
 
-  // Property types
-  const propertyTypes = [
-    { nameFr: 'Superficie', nameAr: 'المساحة', nameEn: 'Area', unit: 'm²', valueType: 'number' },
-    { nameFr: 'Nombre de pièces', nameAr: 'عدد الغرف', nameEn: 'Rooms', unit: null, valueType: 'number' },
-    { nameFr: 'Chambres', nameAr: 'غرف النوم', nameEn: 'Bedrooms', unit: null, valueType: 'number' },
-    { nameFr: 'Salles de bain', nameAr: 'الحمامات', nameEn: 'Bathrooms', unit: null, valueType: 'number' },
-    { nameFr: 'Étage', nameAr: 'الطابق', nameEn: 'Floor', unit: null, valueType: 'number' },
-    { nameFr: 'Nombre d\'étages', nameAr: 'عدد الطوابق', nameEn: 'Total Floors', unit: null, valueType: 'number' },
-    { nameFr: 'Année de construction', nameAr: 'سنة البناء', nameEn: 'Year Built', unit: null, valueType: 'date' },
-  ]
-  for (const pt of propertyTypes) {
-    await prisma.propertyType.upsert({
-      where: { nameFr: pt.nameFr },
-      update: { valueType: pt.valueType },
-      create: pt,
-    })
-  }
+  // Agency super admin
+  await prisma.user.upsert({
+    where: { email: 'agency@immopro.dz' },
+    update: { agencyId },
+    create: {
+      name: 'Agency Admin',
+      email: 'agency@immopro.dz',
+      password: hashedPassword,
+      role: 'SUPER_ADMIN',
+      agencyId,
+    },
+  })
 
-  // Equipment types
-  const equipments = [
-    { nameFr: 'Climatisation', nameAr: 'تكييف', nameEn: 'Air Conditioning', icon: '❄️' },
-    { nameFr: 'Chauffage central', nameAr: 'تدفئة مركزية', nameEn: 'Central Heating', icon: '🔥' },
-    { nameFr: 'Ascenseur', nameAr: 'مصعد', nameEn: 'Elevator', icon: '🛗' },
-    { nameFr: 'Parking', nameAr: 'موقف سيارات', nameEn: 'Parking', icon: '🚗' },
-    { nameFr: 'Piscine', nameAr: 'مسبح', nameEn: 'Pool', icon: '🏊' },
-    { nameFr: 'Jardin', nameAr: 'حديقة', nameEn: 'Garden', icon: '🌿' },
-    { nameFr: 'Balcon', nameAr: 'شرفة', nameEn: 'Balcony', icon: '🌅' },
-    { nameFr: 'Sécurité 24h', nameAr: 'أمن 24 ساعة', nameEn: '24h Security', icon: '🔒' },
-    { nameFr: 'Internet fibre', nameAr: 'إنترنت ألياف', nameEn: 'Fiber Internet', icon: '📶' },
-    { nameFr: 'Cuisine équipée', nameAr: 'مطبخ مجهز', nameEn: 'Equipped Kitchen', icon: '🍳' },
-  ]
-  for (const eq of equipments) {
-    await prisma.equipmentType.upsert({
-      where: { nameFr: eq.nameFr },
-      update: { nameAr: eq.nameAr, nameEn: eq.nameEn, icon: eq.icon },
-      create: eq,
-    })
-  }
-
-  // Functionality types
-  const functionalities = [
-    { nameFr: 'Meublé', nameAr: 'مفروش', nameEn: 'Furnished', icon: '🛋️' },
-    { nameFr: 'Vue mer', nameAr: 'إطلالة بحرية', nameEn: 'Sea View', icon: '🌊' },
-    { nameFr: 'Vue montagne', nameAr: 'إطلالة جبلية', nameEn: 'Mountain View', icon: '⛰️' },
-    { nameFr: 'Lumineux', nameAr: 'مضيء', nameEn: 'Bright', icon: '☀️' },
-    { nameFr: 'Calme', nameAr: 'هادئ', nameEn: 'Quiet', icon: '🤫' },
-    { nameFr: 'Accès PMR', nameAr: 'وصول ذوي الاحتياجات', nameEn: 'Disability Access', icon: '♿' },
-  ]
-  for (const fn of functionalities) {
-    await prisma.functionalityType.upsert({
-      where: { nameFr: fn.nameFr },
-      update: { nameAr: fn.nameAr, nameEn: fn.nameEn, icon: fn.icon },
-      create: fn,
-    })
-  }
-
-  // Nearby types
-  const nearbyTypes = [
-    { nameFr: 'École', nameAr: 'مدرسة', nameEn: 'School', icon: '🏫' },
-    { nameFr: 'Hôpital', nameAr: 'مستشفى', nameEn: 'Hospital', icon: '🏥' },
-    { nameFr: 'Mosquée', nameAr: 'مسجد', nameEn: 'Mosque', icon: '🕌' },
-    { nameFr: 'Supermarché', nameAr: 'سوبرماركت', nameEn: 'Supermarket', icon: '🛒' },
-    { nameFr: 'Transport public', nameAr: 'نقل عام', nameEn: 'Public Transport', icon: '🚌' },
-    { nameFr: 'Université', nameAr: 'جامعة', nameEn: 'University', icon: '🎓' },
-    { nameFr: 'Pharmacie', nameAr: 'صيدلية', nameEn: 'Pharmacy', icon: '💊' },
-    { nameFr: 'Banque', nameAr: 'بنك', nameEn: 'Bank', icon: '🏦' },
-  ]
-  for (const nt of nearbyTypes) {
-    await prisma.nearbyType.upsert({
-      where: { nameFr: nt.nameFr },
-      update: { nameAr: nt.nameAr, nameEn: nt.nameEn, icon: nt.icon },
-      create: nt,
-    })
-  }
-
-  // Legal paper types
-  const legalPapers = [
-    { nameFr: 'Acte de propriété', nameAr: 'عقد الملكية', nameEn: 'Property Deed' },
-    { nameFr: 'Permis de construire', nameAr: 'رخصة البناء', nameEn: 'Building Permit' },
-    { nameFr: 'Certificat de conformité', nameAr: 'شهادة المطابقة', nameEn: 'Conformity Certificate' },
-    { nameFr: 'Plan cadastral', nameAr: 'مخطط مساحي', nameEn: 'Cadastral Plan' },
-    { nameFr: 'Titre foncier', nameAr: 'سند الملكية', nameEn: 'Land Title' },
-  ]
-  for (const lp of legalPapers) {
-    await prisma.legalPaperType.upsert({
-      where: { nameFr: lp.nameFr },
-      update: { nameAr: lp.nameAr, nameEn: lp.nameEn },
-      create: lp,
-    })
-  }
+  // Default catalog (type categories, estate categories, attribute types, settings)
+  const catalog = await bootstrapAgencyDefaults(agencyId, agency.name)
 
   // Sample testimonials
   const testimonials = [
     {
       name: 'Karim Benali',
-      role: 'Chef d\'entreprise',
-      textFr: 'ImmoPro m\'a aidé à trouver le local commercial idéal pour mon entreprise en moins d\'une semaine. Service impeccable et professionnel.',
+      role: "Chef d'entreprise",
+      textFr: "ImmoPro m'a aidé à trouver le local commercial idéal pour mon entreprise en moins d'une semaine. Service impeccable et professionnel.",
       textAr: 'ساعدني ImmoPro في إيجاد المحل التجاري المثالي لشركتي في أقل من أسبوع. خدمة لا تشوبها شائبة واحترافية.',
       textEn: 'ImmoPro helped me find the ideal commercial space for my business in less than a week. Impeccable and professional service.',
       rating: 5,
@@ -154,7 +78,7 @@ async function main() {
     {
       name: 'Fatima Zahia',
       role: 'Architecte',
-      textFr: 'J\'ai vendu mon appartement grâce à ImmoPro en un temps record. Leur équipe est à l\'écoute et très réactive.',
+      textFr: "J'ai vendu mon appartement grâce à ImmoPro en un temps record. Leur équipe est à l'écoute et très réactive.",
       textAr: 'بعت شقتي من خلال ImmoPro في وقت قياسي. فريقهم منصت ومتجاوب جدًا.',
       textEn: 'I sold my apartment through ImmoPro in record time. Their team is attentive and very responsive.',
       rating: 5,
@@ -164,7 +88,7 @@ async function main() {
     {
       name: 'Youcef Meziane',
       role: 'Médecin',
-      textFr: 'Excellente agence! J\'ai loué une villa magnifique grâce à leur réseau. Je recommande vivement.',
+      textFr: "Excellente agence! J'ai loué une villa magnifique grâce à leur réseau. Je recommande vivement.",
       textAr: 'وكالة ممتازة! استأجرت فيلا رائعة من خلال شبكتهم. أنصح بها بشدة.',
       textEn: 'Excellent agency! I rented a beautiful villa through their network. Highly recommended.',
       rating: 5,
@@ -173,7 +97,7 @@ async function main() {
     },
   ]
   for (const t of testimonials) {
-    await prisma.testimonial.create({ data: t }).catch(() => {})
+    await prisma.testimonial.create({ data: { ...t, agencyId } }).catch(() => {})
   }
 
   // Sample Owners
@@ -187,8 +111,8 @@ async function main() {
   for (const o of owners) {
     const owner = await prisma.owner.upsert({
       where: { id: `seed-owner-${o.name.replace(/\s/g, '-')}` },
-      update: {},
-      create: { id: `seed-owner-${o.name.replace(/\s/g, '-')}`, ...o },
+      update: { agencyId },
+      create: { id: `seed-owner-${o.name.replace(/\s/g, '-')}`, ...o, agencyId },
     })
     createdOwners.push(owner)
   }
@@ -202,38 +126,16 @@ async function main() {
   for (const c of clients) {
     await prisma.client.upsert({
       where: { id: `seed-client-${c.name.replace(/\s/g, '-')}` },
-      update: {},
-      create: { id: `seed-client-${c.name.replace(/\s/g, '-')}`, ...c },
+      update: { agencyId },
+      create: { id: `seed-client-${c.name.replace(/\s/g, '-')}`, ...c, agencyId },
     })
   }
 
-  // Fetch category and property type IDs
-  const villaCat = await prisma.category.findUnique({ where: { slug: 'villa' } })
-  const appCat = await prisma.category.findUnique({ where: { slug: 'appartement' } })
-  const studioCat = await prisma.category.findUnique({ where: { slug: 'studio' } })
-  const localCat = await prisma.category.findUnique({ where: { slug: 'local' } })
-  const bureauCat = await prisma.category.findUnique({ where: { slug: 'bureau' } })
-  const terrainCat = await prisma.category.findUnique({ where: { slug: 'terrain' } })
-
-    const surfaceType = await prisma.propertyType.findFirst({ where: { nameEn: 'Area' } })
-  const roomsType = await prisma.propertyType.findFirst({ where: { nameEn: 'Rooms' } })
-  const bedroomsType = await prisma.propertyType.findFirst({ where: { nameEn: 'Bedrooms' } })
-  const bathroomsType = await prisma.propertyType.findFirst({ where: { nameEn: 'Bathrooms' } })
-
-  const climType = await prisma.equipmentType.findFirst({ where: { nameEn: 'Air Conditioning' } })
-  const parkingType = await prisma.equipmentType.findFirst({ where: { nameEn: 'Parking' } })
-  const poolType = await prisma.equipmentType.findFirst({ where: { nameEn: 'Pool' } })
-  const gardenType = await prisma.equipmentType.findFirst({ where: { nameEn: 'Garden' } })
-  const internetType = await prisma.equipmentType.findFirst({ where: { nameEn: 'Fiber Internet' } })
-  const elevatorType = await prisma.equipmentType.findFirst({ where: { nameEn: 'Elevator' } })
-
-  const furnishedType = await prisma.functionalityType.findFirst({ where: { nameEn: 'Furnished' } })
-  const seaViewType = await prisma.functionalityType.findFirst({ where: { nameEn: 'Sea View' } })
-  const brightType = await prisma.functionalityType.findFirst({ where: { nameEn: 'Bright' } })
-
-  const schoolType = await prisma.nearbyType.findFirst({ where: { nameEn: 'School' } })
-  const hospitalType = await prisma.nearbyType.findFirst({ where: { nameEn: 'Hospital' } })
-  const supermarketType = await prisma.nearbyType.findFirst({ where: { nameEn: 'Supermarket' } })
+  const C = catalog.categories
+  const PT = catalog.propertyTypes
+  const EQ = catalog.equipmentTypes
+  const FN = catalog.functionalityTypes
+  const NT = catalog.nearbyTypes
 
   // Sample Estates
   const estates = [
@@ -241,11 +143,11 @@ async function main() {
       titleFr: 'Villa de luxe à Hydra',
       titleAr: 'فيلا فاخرة بحيدرة',
       titleEn: 'Luxury Villa in Hydra',
-      descriptionFr: 'Magnifique villa moderne avec piscine et jardin spacieux. Située dans le quartier prestigieux d\'Hydra, cette villa offre un cadre de vie exceptionnel avec vue panoramique sur la baie d\'Alger.',
+      descriptionFr: "Magnifique villa moderne avec piscine et jardin spacieux. Située dans le quartier prestigieux d'Hydra, cette villa offre un cadre de vie exceptionnel avec vue panoramique sur la baie d'Alger.",
       descriptionAr: 'فيلا حديثة رائعة مع مسبح وحديقة واسعة. تقع في حي حيدرة الراقي وتقدم بيئة معيشة استثنائية مع إطلالة بحرية.',
       descriptionEn: 'Stunning modern villa with pool and spacious garden. Located in the prestigious Hydra neighborhood, this villa offers an exceptional living environment with panoramic views of the Bay of Algiers.',
       slug: slugify('Villa de luxe à Hydra'),
-      categoryId: villaCat?.id || '',
+      categoryId: C.villa,
       ownerId: createdOwners[1].id,
       transaction: TransactionType.SALE,
       status: EstateStatus.AVAILABLE,
@@ -269,7 +171,7 @@ async function main() {
       descriptionAr: 'شقة واسعة جميلة في م residence البركة. قريبة من جميع المرافق والمواصلات ومراكز التسوق. مثالية للعائلات.',
       descriptionEn: 'Spacious beautiful apartment in El Baraka residence. Close to all amenities, transport and shopping centers. Ideal for families.',
       slug: slugify('Appartement moderne Bab Ezzouar'),
-      categoryId: appCat?.id || '',
+      categoryId: C.appartement,
       ownerId: createdOwners[0].id,
       transaction: TransactionType.SALE,
       status: EstateStatus.AVAILABLE,
@@ -290,11 +192,11 @@ async function main() {
       titleFr: 'Studio meublé centre-ville',
       titleAr: 'استوديو مفروش وسط المدينة',
       titleEn: 'Furnished Studio Downtown',
-      descriptionFr: 'Charmant studio entièrement meublé et équipé au cœur d\'Alger Centre. Parfait pour étudiant ou jeune professionnel. Meublé avec goût, climatisé, internet fibre.',
+      descriptionFr: "Charmant studio entièrement meublé et équipé au cœur d'Alger Centre. Parfait pour étudiant ou jeune professionnel. Meublé avec goût, climatisé, internet fibre.",
       descriptionAr: 'استوديو ساحر مفروش بالكامل ومجهز في قلب وسط الجزائر. مثالي لطالب أو محترف شاب.',
       descriptionEn: 'Charming fully furnished and equipped studio in the heart of downtown Algiers. Perfect for students or young professionals.',
       slug: slugify('Studio meublé centre-ville'),
-      categoryId: studioCat?.id || '',
+      categoryId: C.studio,
       ownerId: createdOwners[2].id,
       transaction: TransactionType.RENT,
       status: EstateStatus.AVAILABLE,
@@ -315,11 +217,11 @@ async function main() {
       titleFr: 'Local commercial Oran',
       titleAr: 'محل تجاري وهران',
       titleEn: 'Commercial Space in Oran',
-      descriptionFr: 'Excellent local commercial sur le boulevard principal d\'Oran. Idéal pour boutique, pharmacy ou cabinet médical. Fort trafic piéton.',
+      descriptionFr: "Excellent local commercial sur le boulevard principal d'Oran. Idéal pour boutique, pharmacy ou cabinet médical. Fort trafic piéton.",
       descriptionAr: 'محل تجاري ممتاز على الشارع الرئيسي لوهران. مثالي لمتجر أو صيدلية أو عيادة طبية.',
       descriptionEn: 'Excellent commercial space on the main boulevard of Oran. Ideal for boutique, pharmacy or medical office.',
       slug: slugify('Local commercial Oran'),
-      categoryId: localCat?.id || '',
+      categoryId: C.local,
       ownerId: createdOwners[3].id,
       transaction: TransactionType.RENT,
       status: EstateStatus.AVAILABLE,
@@ -337,11 +239,11 @@ async function main() {
       titleFr: 'Bureau moderne Algiers',
       titleAr: 'مكتب حديث بالجزائر العاصمة',
       titleEn: 'Modern Office in Algiers',
-      descriptionFr: 'Espace de bureau professionnel dans le quartier des affiances d\'Alger. Climatisé, sécurisé 24h/24, avec place de parking.',
+      descriptionFr: "Espace de bureau professionnel dans le quartier des affaires d'Alger. Climatisé, sécurisé 24h/24, avec place de parking.",
       descriptionAr: 'مساحة مكتبية احترافية في حي الأعمال بالجزائر. مكيفة، آمنة 24 ساعة، مع موقف سيارات.',
       descriptionEn: 'Professional office space in the business district of Algiers. Air-conditioned, 24/7 security, with parking space.',
       slug: slugify('Bureau moderne Algiers'),
-      categoryId: bureauCat?.id || '',
+      categoryId: C.bureau,
       ownerId: createdOwners[0].id,
       transaction: TransactionType.RENT,
       status: EstateStatus.AVAILABLE,
@@ -360,11 +262,11 @@ async function main() {
       titleFr: 'Terrain constructible Tipaza',
       titleAr: 'أرض قابلة للبناء تيبازة',
       titleEn: 'Buildable Land in Tipaza',
-      descriptionFr: 'Grand terrain constructible avec vue mer à Tipasa. Documents réguliers, titre foncier disponible. Idéal pour villa ou résidence.',
+      descriptionFr: "Grand terrain constructible avec vue mer à Tipasa. Documents réguliers, titre foncier disponible. Idéal pour villa ou résidence.",
       descriptionAr: 'أرض بناء كبيرة مع إطلالة بحرية في تيبازة. الوثائق منتظمة، سند الملكية متوفر. مثالية لفيلا أو مبنى سكني.',
       descriptionEn: 'Large buildable land with sea view in Tipaza. Regular documents, land title available. Ideal for villa or residence.',
       slug: slugify('Terrain constructible Tipaza'),
-      categoryId: terrainCat?.id || '',
+      categoryId: C.terrain,
       ownerId: createdOwners[1].id,
       transaction: TransactionType.SALE,
       status: EstateStatus.AVAILABLE,
@@ -380,118 +282,78 @@ async function main() {
   for (const estate of estates) {
     const created = await prisma.estate.upsert({
       where: { slug: estate.slug },
-      update: {},
-      create: estate as any,
+      update: { agencyId },
+      create: { ...(estate as any), agencyId },
     })
 
-    // Attach some equipment
-    if (climType) {
-      await prisma.estateEquipment.upsert({
-        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: climType.id } },
-        update: {},
-        create: { estateId: created.id, equipmentTypeId: climType.id },
-      }).catch(() => {})
-    }
-    if (internetType && estate.categoryId !== terrainCat?.id) {
-      await prisma.estateEquipment.upsert({
-        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: internetType.id } },
-        update: {},
-        create: { estateId: created.id, equipmentTypeId: internetType.id },
-      }).catch(() => {})
-    }
-    if (parkingType && estate.categoryId === villaCat?.id) {
-      await prisma.estateEquipment.upsert({
-        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: parkingType.id } },
-        update: {},
-        create: { estateId: created.id, equipmentTypeId: parkingType.id },
-      }).catch(() => {})
-    }
-    if (poolType && estate.categoryId === villaCat?.id) {
-      await prisma.estateEquipment.upsert({
-        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: poolType.id } },
-        update: {},
-        create: { estateId: created.id, equipmentTypeId: poolType.id },
-      }).catch(() => {})
-    }
-    if (gardenType && estate.categoryId === villaCat?.id) {
-      await prisma.estateEquipment.upsert({
-        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: gardenType.id } },
-        update: {},
-        create: { estateId: created.id, equipmentTypeId: gardenType.id },
-      }).catch(() => {})
-    }
-    if (elevatorType && (estate.categoryId === appCat?.id || estate.categoryId === bureauCat?.id)) {
-      await prisma.estateEquipment.upsert({
-        where: { estateId_equipmentTypeId: { estateId: created.id, equipmentTypeId: elevatorType.id } },
-        update: {},
-        create: { estateId: created.id, equipmentTypeId: elevatorType.id },
-      }).catch(() => {})
+    const attach = async (
+      create: (estateId: string) => Promise<unknown>
+    ) => {
+      await create(created.id).catch(() => {})
     }
 
-    // Attach some functionalities
-    if (furnishedType && estate.categoryId === studioCat?.id) {
-      await prisma.estateFunctionality.upsert({
-        where: { estateId_functionalityTypeId: { estateId: created.id, functionalityTypeId: furnishedType.id } },
-        update: {},
-        create: { estateId: created.id, functionalityTypeId: furnishedType.id },
-      }).catch(() => {})
-    }
-    if (seaViewType && (estate.categoryId === villaCat?.id || estate.categoryId === terrainCat?.id)) {
-      await prisma.estateFunctionality.upsert({
-        where: { estateId_functionalityTypeId: { estateId: created.id, functionalityTypeId: seaViewType.id } },
-        update: {},
-        create: { estateId: created.id, functionalityTypeId: seaViewType.id },
-      }).catch(() => {})
-    }
-    if (brightType) {
-      await prisma.estateFunctionality.upsert({
-        where: { estateId_functionalityTypeId: { estateId: created.id, functionalityTypeId: brightType.id } },
-        update: {},
-        create: { estateId: created.id, functionalityTypeId: brightType.id },
-      }).catch(() => {})
-    }
-
-    // Attach some nearby places
-    if (schoolType) {
-      await prisma.estateNearby.upsert({
-        where: { estateId_nearbyTypeId: { estateId: created.id, nearbyTypeId: schoolType.id } },
-        update: { distance: '500m' },
-        create: { estateId: created.id, nearbyTypeId: schoolType.id, distance: '500m' },
-      }).catch(() => {})
-    }
-    if (supermarketType) {
-      await prisma.estateNearby.upsert({
-        where: { estateId_nearbyTypeId: { estateId: created.id, nearbyTypeId: supermarketType.id } },
-        update: { distance: '300m' },
-        create: { estateId: created.id, nearbyTypeId: supermarketType.id, distance: '300m' },
-      }).catch(() => {})
-    }
-    if (hospitalType && estate.categoryId === villaCat?.id) {
-      await prisma.estateNearby.upsert({
-        where: { estateId_nearbyTypeId: { estateId: created.id, nearbyTypeId: hospitalType.id } },
-        update: { distance: '2km' },
-        create: { estateId: created.id, nearbyTypeId: hospitalType.id, distance: '2km' },
-      }).catch(() => {})
-    }
-  }
-
-  // Site settings
-  const settings = [
-    { key: 'agency_name', value: 'ImmoPro' },
-    { key: 'agency_phone', value: '+213 555 000 000' },
-    { key: 'agency_whatsapp', value: '+213 555 000 000' },
-    { key: 'agency_email', value: 'contact@immopro.dz' },
-    { key: 'agency_address', value: 'Alger, Algérie' },
-    { key: 'agency_facebook', value: 'https://facebook.com/immopro' },
-    { key: 'agency_instagram', value: 'https://instagram.com/immopro' },
-    { key: 'default_commission_rate', value: '3' },
-  ]
-  for (const s of settings) {
-    await prisma.siteSettings.upsert({
-      where: { key: s.key },
+    if (EQ.clim) await attach((id) => prisma.estateEquipment.upsert({
+      where: { estateId_equipmentTypeId: { estateId: id, equipmentTypeId: EQ.clim } },
       update: {},
-      create: { ...s, updatedAt: new Date() },
-    })
+      create: { estateId: id, equipmentTypeId: EQ.clim },
+    }))
+    if (EQ.internet && estate.categoryId !== C.terrain) await attach((id) => prisma.estateEquipment.upsert({
+      where: { estateId_equipmentTypeId: { estateId: id, equipmentTypeId: EQ.internet } },
+      update: {},
+      create: { estateId: id, equipmentTypeId: EQ.internet },
+    }))
+    if (EQ.parking && estate.categoryId === C.villa) await attach((id) => prisma.estateEquipment.upsert({
+      where: { estateId_equipmentTypeId: { estateId: id, equipmentTypeId: EQ.parking } },
+      update: {},
+      create: { estateId: id, equipmentTypeId: EQ.parking },
+    }))
+    if (EQ.pool && estate.categoryId === C.villa) await attach((id) => prisma.estateEquipment.upsert({
+      where: { estateId_equipmentTypeId: { estateId: id, equipmentTypeId: EQ.pool } },
+      update: {},
+      create: { estateId: id, equipmentTypeId: EQ.pool },
+    }))
+    if (EQ.garden && estate.categoryId === C.villa) await attach((id) => prisma.estateEquipment.upsert({
+      where: { estateId_equipmentTypeId: { estateId: id, equipmentTypeId: EQ.garden } },
+      update: {},
+      create: { estateId: id, equipmentTypeId: EQ.garden },
+    }))
+    if (EQ.elevator && (estate.categoryId === C.appartement || estate.categoryId === C.bureau)) await attach((id) => prisma.estateEquipment.upsert({
+      where: { estateId_equipmentTypeId: { estateId: id, equipmentTypeId: EQ.elevator } },
+      update: {},
+      create: { estateId: id, equipmentTypeId: EQ.elevator },
+    }))
+
+    if (FN.furnished && estate.categoryId === C.studio) await attach((id) => prisma.estateFunctionality.upsert({
+      where: { estateId_functionalityTypeId: { estateId: id, functionalityTypeId: FN.furnished } },
+      update: {},
+      create: { estateId: id, functionalityTypeId: FN.furnished },
+    }))
+    if (FN.seaView && (estate.categoryId === C.villa || estate.categoryId === C.terrain)) await attach((id) => prisma.estateFunctionality.upsert({
+      where: { estateId_functionalityTypeId: { estateId: id, functionalityTypeId: FN.seaView } },
+      update: {},
+      create: { estateId: id, functionalityTypeId: FN.seaView },
+    }))
+    if (FN.bright) await attach((id) => prisma.estateFunctionality.upsert({
+      where: { estateId_functionalityTypeId: { estateId: id, functionalityTypeId: FN.bright } },
+      update: {},
+      create: { estateId: id, functionalityTypeId: FN.bright },
+    }))
+
+    if (NT.school) await attach((id) => prisma.estateNearby.upsert({
+      where: { estateId_nearbyTypeId: { estateId: id, nearbyTypeId: NT.school } },
+      update: { distance: '500m' },
+      create: { estateId: id, nearbyTypeId: NT.school, distance: '500m' },
+    }))
+    if (NT.supermarket) await attach((id) => prisma.estateNearby.upsert({
+      where: { estateId_nearbyTypeId: { estateId: id, nearbyTypeId: NT.supermarket } },
+      update: { distance: '300m' },
+      create: { estateId: id, nearbyTypeId: NT.supermarket, distance: '300m' },
+    }))
+    if (NT.hospital && estate.categoryId === C.villa) await attach((id) => prisma.estateNearby.upsert({
+      where: { estateId_nearbyTypeId: { estateId: id, nearbyTypeId: NT.hospital } },
+      update: { distance: '2km' },
+      create: { estateId: id, nearbyTypeId: NT.hospital, distance: '2km' },
+    }))
   }
 
   console.log('✅ Seed complete!')

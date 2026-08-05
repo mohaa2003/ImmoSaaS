@@ -7,6 +7,8 @@ import { authOptions } from '@/lib/auth'
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const { searchParams } = new URL(req.url)
@@ -29,25 +31,26 @@ export async function GET(req: NextRequest) {
       estatesByCategory,
       recentOrders,
     ] = await Promise.all([
-      prisma.estate.count(),
-      prisma.estate.count({ where: { status: 'AVAILABLE' } }),
-      prisma.client.count(),
-      prisma.owner.count(),
-      prisma.order.count({ where: { status: 'NEW' } }),
-      prisma.demand.count({ where: { status: 'NEW' } }),
+      prisma.estate.count({ where: { agencyId } }),
+      prisma.estate.count({ where: { status: 'AVAILABLE', agencyId } }),
+      prisma.client.count({ where: { agencyId } }),
+      prisma.owner.count({ where: { agencyId } }),
+      prisma.order.count({ where: { status: 'NEW', agencyId } }),
+      prisma.demand.count({ where: { status: 'NEW', agencyId } }),
       prisma.sale.aggregate({
-        where: { saleDate: { gte: periodStart }, status: 'COMPLETED' },
+        where: { saleDate: { gte: periodStart }, status: 'COMPLETED', agencyId },
         _sum: { salePrice: true, commission: true, netRevenue: true },
         _count: true,
       }),
       prisma.category.findMany({
+        where: { agencyId },
         select: {
           nameFr: true,
           _count: { select: { estates: true } },
         },
       }),
       prisma.order.findMany({
-        where: { status: 'NEW' },
+        where: { status: 'NEW', agencyId },
         include: {
           estate: { select: { titleFr: true } },
         },
@@ -78,7 +81,7 @@ export async function GET(req: NextRequest) {
       }
 
       const s = await prisma.sale.aggregate({
-        where: { saleDate: { gte: start, lt: end }, status: 'COMPLETED' },
+        where: { saleDate: { gte: start, lt: end }, status: 'COMPLETED', agencyId },
         _sum: { salePrice: true, commission: true },
         _count: true,
       })

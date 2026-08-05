@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
+import { resolveAgencyId } from '@/lib/tenant'
 
 export async function GET() {
   try {
-    const settings = await prisma.siteSettings.findMany()
+    const agencyId = await resolveAgencyId()
+    if (!agencyId) return NextResponse.json({})
+    const settings = await prisma.siteSettings.findMany({ where: { agencyId } })
     const map = Object.fromEntries(settings.map((s) => [s.key, s.value]))
     return NextResponse.json(map)
   } catch (error) {
@@ -18,6 +21,8 @@ export async function PUT(request: Request) {
   if ((session.user as any)?.role !== 'SUPER_ADMIN') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const body = await request.json()
@@ -26,9 +31,9 @@ export async function PUT(request: Request) {
     await Promise.all(
       entries.map(([key, value]) =>
         prisma.siteSettings.upsert({
-          where: { key },
+          where: { agencyId_key: { agencyId, key } },
           update: { value: String(value) },
-          create: { key, value: String(value) },
+          create: { agencyId, key, value: String(value) },
         })
       )
     )

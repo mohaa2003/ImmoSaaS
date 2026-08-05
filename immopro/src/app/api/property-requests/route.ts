@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { resolveAgencyId } from '@/lib/tenant'
 import { sendPropertyRequestNotification } from '@/lib/email'
 
 export async function POST(req: NextRequest) {
   try {
+    const agencyId = await resolveAgencyId()
+    if (!agencyId) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+
     const body = await req.json()
     const {
       title, categoryId, transaction, price, priceUnit, city, district, address,
@@ -24,6 +28,7 @@ export async function POST(req: NextRequest) {
 
     const request = await prisma.propertyRequest.create({
       data: {
+        agencyId,
         title,
         categoryId: categoryId || null,
         transaction,
@@ -45,6 +50,7 @@ export async function POST(req: NextRequest) {
 
     await prisma.notification.create({
       data: {
+        agencyId,
         type: 'PROPERTY_REQUEST',
         titleFr: 'Nouvelle annonce déposée',
         message: `${ownerName} a déposé une annonce pour "${title}" à ${city}`,
@@ -71,11 +77,14 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { searchParams } = new URL(req.url)
   const status = searchParams.get('status')
 
-  const where = status ? { status: status as any } : {}
+  const where: any = { agencyId }
+  if (status) where.status = status as any
 
   const [requests, total] = await Promise.all([
     prisma.propertyRequest.findMany({

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { resolveAgencyId } from '@/lib/tenant'
 import { generateSlug } from '@/lib/utils'
 import { z } from 'zod'
 
@@ -13,6 +14,10 @@ const estateInclude = {
 
 export async function GET(req: NextRequest) {
   try {
+    const agencyId = await resolveAgencyId()
+    if (!agencyId) {
+      return NextResponse.json({ estates: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } })
+    }
     const { searchParams } = new URL(req.url)
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'))
     const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '10')))
@@ -26,7 +31,7 @@ export async function GET(req: NextRequest) {
     const city = searchParams.get('city')
     const statusFilter = searchParams.get('status')
 
-    const where: any = {}
+    const where: any = { agencyId }
 
     // By default, show only available estates on public pages
     if (!statusFilter) {
@@ -126,6 +131,8 @@ const estateSchema = z.object({
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   try {
     const body = await req.json()
@@ -135,6 +142,7 @@ export async function POST(req: NextRequest) {
 
     const estate = await prisma.estate.create({
       data: {
+        agencyId,
         titleFr: data.titleFr,
         titleAr: data.titleAr || '',
         titleEn: data.titleEn || '',
@@ -188,6 +196,7 @@ export async function POST(req: NextRequest) {
     // Fire-and-forget notification
     prisma.notification.create({
       data: {
+        agencyId,
         type: 'NEW_ORDER',
         titleFr: 'Nouveau bien ajouté',
         message: `Le bien "${data.titleFr}" a été ajouté.`,

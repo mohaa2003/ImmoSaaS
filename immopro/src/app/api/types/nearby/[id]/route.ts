@@ -6,9 +6,13 @@ import { authOptions } from '@/lib/auth'
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   try {
     const body = await req.json()
-    const item = await (prisma.nearbyType as any).update({ where: { id: params.id }, data: body })
+    const result = await (prisma.nearbyType as any).updateMany({ where: { id: params.id, agencyId }, data: body })
+    if (result.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    const item = await (prisma.nearbyType as any).findFirst({ where: { id: params.id, agencyId } })
     return NextResponse.json(item)
   } catch (error: any) {
     console.error('[PATCH /api/types/nearby/[id]]', error)
@@ -19,8 +23,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   try {
-    await (prisma.nearbyType as any).delete({ where: { id: params.id } })
+    const result = await (prisma.nearbyType as any).deleteMany({ where: { id: params.id, agencyId } })
+    if (result.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     return NextResponse.json({ success: true })
   } catch (error: any) {
     console.error('[DELETE /api/types/nearby/[id]]', error)

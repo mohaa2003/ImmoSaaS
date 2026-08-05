@@ -8,7 +8,49 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ─── AUTH ────────────────────────────────────────────────────────────────────
+// â”€â”€â”€ MULTI-TENANCY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+enum AgencyStatus {
+  PENDING
+  ACTIVE
+  LOCKED
+}
+
+model Agency {
+  id           String       @id @default(cuid())
+  name         String
+  slug         String       @unique
+  logoUrl      String?
+  primaryColor String       @default("#16a34a")
+  status       AgencyStatus @default(PENDING)
+  trialEndsAt  DateTime
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  users              User[]
+  categories         Category[]
+  owners             Owner[]
+  clients            Client[]
+  estates            Estate[]
+  orders             Order[]
+  demands            Demand[]
+  sales              Sale[]
+  testimonials       Testimonial[]
+  siteSettings       SiteSettings[]
+  notifications      Notification[]
+  propertyRequests   PropertyRequest[]
+  typeCategories     TypeCategory[]
+  typeSubCategories  TypeSubCategory[]
+  propertyTypes      PropertyType[]
+  equipmentTypes     EquipmentType[]
+  functionalityTypes FunctionalityType[]
+  nearbyTypes        NearbyType[]
+  legalPaperTypes    LegalPaperType[]
+
+  @@map("agencies")
+}
+
+// â”€â”€â”€ AUTH â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model User {
   id            String    @id @default(cuid())
@@ -18,6 +60,8 @@ model User {
   password      String?
   role          UserRole  @default(ADMIN)
   image         String?
+  agencyId      String?
+  agency        Agency?   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   accounts      Account[]
@@ -64,9 +108,10 @@ model VerificationToken {
   @@map("verification_tokens")
 }
 
-// ─── ENUMS ───────────────────────────────────────────────────────────────────
+// â”€â”€â”€ ENUMS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 enum UserRole {
+  PLATFORM_SUPER_ADMIN
   SUPER_ADMIN
   ADMIN
 }
@@ -105,10 +150,12 @@ enum SaleStatus {
   CANCELLED
 }
 
-// ─── CORE MODELS ─────────────────────────────────────────────────────────────
+// â”€â”€â”€ CORE MODELS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model Category {
   id          String    @id @default(cuid())
+  agencyId    String
+  agency      Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   nameFr      String
   nameAr      String
   nameEn      String
@@ -127,6 +174,8 @@ model Category {
 
 model Owner {
   id          String    @id @default(cuid())
+  agencyId    String
+  agency      Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   name        String
   phone       String?
   whatsapp    String?
@@ -142,6 +191,8 @@ model Owner {
 
 model Client {
   id          String    @id @default(cuid())
+  agencyId    String
+  agency      Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   name        String
   phone       String?
   whatsapp    String?
@@ -158,6 +209,8 @@ model Client {
 
 model Estate {
   id               String          @id @default(cuid())
+  agencyId         String
+  agency           Agency          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   titleFr          String
   titleAr          String
   titleEn          String
@@ -220,6 +273,8 @@ model EstateImage {
 
 model TypeCategory {
   id                 String             @id @default(cuid())
+  agencyId           String
+  agency             Agency             @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   nameFr             String
   nameAr             String
   nameEn             String
@@ -241,6 +296,8 @@ model TypeCategory {
 
 model TypeSubCategory {
   id                 String             @id @default(cuid())
+  agencyId           String
+  agency             Agency             @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   nameFr             String
   nameAr             String
   nameEn             String
@@ -260,6 +317,8 @@ model TypeSubCategory {
 
 model PropertyType {
   id             String                @id @default(cuid())
+  agencyId       String
+  agency         Agency                @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   nameFr         String
   nameAr         String
   nameEn         String
@@ -273,7 +332,7 @@ model PropertyType {
   properties     EstateProperty[]
   estateCategories PropertyTypeCategory[]
 
-  @@unique([nameFr])
+  @@unique([agencyId, nameFr])
   @@map("property_types")
 }
 
@@ -301,6 +360,8 @@ model PropertyTypeCategory {
 
 model EquipmentType {
   id              String             @id @default(cuid())
+  agencyId        String
+  agency          Agency             @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   nameFr          String
   nameAr          String
   nameEn          String
@@ -312,7 +373,7 @@ model EquipmentType {
   createdAt       DateTime           @default(now())
   equipments      EstateEquipment[]
 
-  @@unique([nameFr])
+  @@unique([agencyId, nameFr])
   @@map("equipment_types")
 }
 
@@ -329,6 +390,8 @@ model EstateEquipment {
 
 model FunctionalityType {
   id                  String                @id @default(cuid())
+  agencyId            String
+  agency              Agency                @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   nameFr              String
   nameAr              String
   nameEn              String
@@ -340,7 +403,7 @@ model FunctionalityType {
   createdAt           DateTime              @default(now())
   functionalities     EstateFunctionality[]
 
-  @@unique([nameFr])
+  @@unique([agencyId, nameFr])
   @@map("functionality_types")
 }
 
@@ -357,6 +420,8 @@ model EstateFunctionality {
 
 model NearbyType {
   id             String         @id @default(cuid())
+  agencyId       String
+  agency         Agency         @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   nameFr         String
   nameAr         String
   nameEn         String
@@ -368,7 +433,7 @@ model NearbyType {
   createdAt      DateTime       @default(now())
   nearbyPlaces   EstateNearby[]
 
-  @@unique([nameFr])
+  @@unique([agencyId, nameFr])
   @@map("nearby_types")
 }
 
@@ -386,6 +451,8 @@ model EstateNearby {
 
 model LegalPaperType {
   id             String             @id @default(cuid())
+  agencyId       String
+  agency         Agency             @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   nameFr         String
   nameAr         String
   nameEn         String
@@ -396,7 +463,7 @@ model LegalPaperType {
   createdAt      DateTime           @default(now())
   legalPapers    EstateLegalPaper[]
 
-  @@unique([nameFr])
+  @@unique([agencyId, nameFr])
   @@map("legal_paper_types")
 }
 
@@ -412,10 +479,12 @@ model EstateLegalPaper {
   @@map("estate_legal_papers")
 }
 
-// ─── ORDERS & DEMANDS ────────────────────────────────────────────────────────
+// â”€â”€â”€ ORDERS & DEMANDS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model Order {
   id          String      @id @default(cuid())
+  agencyId    String
+  agency      Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   estateId    String
   estate      Estate      @relation(fields: [estateId], references: [id])
   clientId    String?
@@ -432,6 +501,8 @@ model Order {
 
 model Demand {
   id            String       @id @default(cuid())
+  agencyId      String
+  agency        Agency       @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   clientId      String?
   client        Client?      @relation(fields: [clientId], references: [id])
   name          String
@@ -445,10 +516,12 @@ model Demand {
   @@map("demands")
 }
 
-// ─── SALES ───────────────────────────────────────────────────────────────────
+// â”€â”€â”€ SALES â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model Sale {
   id              String      @id @default(cuid())
+  agencyId        String
+  agency          Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   estateId        String
   estate          Estate      @relation(fields: [estateId], references: [id])
   clientId        String?
@@ -467,10 +540,12 @@ model Sale {
   @@map("sales")
 }
 
-// ─── TESTIMONIALS ────────────────────────────────────────────────────────────
+// â”€â”€â”€ TESTIMONIALS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model Testimonial {
   id        String   @id @default(cuid())
+  agencyId  String
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   name      String
   role      String?
   textFr    String   @db.Text
@@ -486,21 +561,26 @@ model Testimonial {
   @@map("testimonials")
 }
 
-// ─── SITE SETTINGS ───────────────────────────────────────────────────────────
+// â”€â”€â”€ SITE SETTINGS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model SiteSettings {
   id               String   @id @default(cuid())
-  key              String   @unique
+  agencyId         String
+  agency           Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  key              String
   value            String   @db.Text
   updatedAt        DateTime @updatedAt
 
+  @@unique([agencyId, key])
   @@map("site_settings")
 }
 
-// ─── NOTIFICATIONS ───────────────────────────────────────────────────────────
+// â”€â”€â”€ NOTIFICATIONS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 model Notification {
   id        String   @id @default(cuid())
+  agencyId  String
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   type      String
   titleFr   String
   message   String   @db.Text
@@ -511,7 +591,7 @@ model Notification {
   @@map("notifications")
 }
 
-// ─── PROPERTY REQUESTS (Public Submissions) ────────────────────────────────────
+// â”€â”€â”€ PROPERTY REQUESTS (Public Submissions) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 enum PropertyRequestStatus {
   PENDING
@@ -522,6 +602,8 @@ enum PropertyRequestStatus {
 
 model PropertyRequest {
   id            String                @id @default(cuid())
+  agencyId      String
+  agency        Agency                @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   title         String
   categoryId    String?
   transaction   TransactionType

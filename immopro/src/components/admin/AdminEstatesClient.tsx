@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatPrice } from '@/lib/utils';
 import {
   Plus, Search, Edit2, Trash2, Eye, Building2,
-  CheckCircle, XCircle, Filter
+  CheckCircle, XCircle, Filter, ChevronLeft, ChevronRight
 } from 'lucide-react';
 
 interface Estate {
@@ -53,8 +53,10 @@ export default function AdminEstatesClient({ estates, categories }: Props) {
   const [filterStatus, setFilterStatus] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
-  const filtered = estates.filter((e) => {
+  const filtered = useMemo(() => estates.filter((e) => {
     const matchSearch =
       !search ||
       e.titleFr.toLowerCase().includes(search.toLowerCase()) ||
@@ -62,7 +64,11 @@ export default function AdminEstatesClient({ estates, categories }: Props) {
     const matchStatus = !filterStatus || e.status === filterStatus;
     const matchCategory = !filterCategory || e.category?.nameFr === filterCategory;
     return matchSearch && matchStatus && matchCategory;
-  });
+  }), [estates, search, filterStatus, filterCategory]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Supprimer ce bien ? Cette action est irréversible.')) return;
@@ -107,13 +113,13 @@ export default function AdminEstatesClient({ estates, categories }: Props) {
             type="text"
             placeholder="Rechercher..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="pl-9 input-field"
           />
         </div>
         <select
           value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
+          onChange={(e) => { setFilterStatus(e.target.value); setPage(1); }}
           className="input-field w-auto min-w-[150px]"
         >
           <option value="">Tous les statuts</option>
@@ -124,7 +130,7 @@ export default function AdminEstatesClient({ estates, categories }: Props) {
         </select>
         <select
           value={filterCategory}
-          onChange={(e) => setFilterCategory(e.target.value)}
+          onChange={(e) => { setFilterCategory(e.target.value); setPage(1); }}
           className="input-field w-auto min-w-[150px]"
         >
           <option value="">Toutes catégories</option>
@@ -157,7 +163,7 @@ export default function AdminEstatesClient({ estates, categories }: Props) {
                   </td>
                 </tr>
               )}
-              {filtered.map((estate) => (
+              {paginated.map((estate) => (
                 <tr key={estate.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
@@ -251,6 +257,33 @@ export default function AdminEstatesClient({ estates, categories }: Props) {
           </table>
         </div>
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-4 bg-white rounded-xl border border-gray-100 px-4 py-3">
+          <p className="text-sm text-gray-500">
+            Page {currentPage} / {totalPages} · {filtered.length} biens
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage(currentPage - 1)}
+              disabled={currentPage <= 1}
+              className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              title="Page précédente"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setPage(currentPage + 1)}
+              disabled={currentPage >= totalPages}
+              className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              title="Page suivante"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

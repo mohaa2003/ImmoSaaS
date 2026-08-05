@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Loader2, Eye, Check, X, Trash2, Phone, MapPin, DollarSign, MessageSquare, ExternalLink } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
+import AdminPagination from '@/components/admin/AdminPagination'
 
 interface PropertyRequest {
   id: string
@@ -48,6 +49,8 @@ export default function AdminPropertyRequestsPage() {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('')
   const [detail, setDetail] = useState<PropertyRequest | null>(null)
+  const [page, setPage] = useState(1)
+  const pageSize = 9
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -108,7 +111,7 @@ export default function AdminPropertyRequestsPage() {
         {STATUS_FILTERS.map((s) => (
           <button
             key={s.value}
-            onClick={() => setFilter(s.value)}
+            onClick={() => { setFilter(s.value); setPage(1); }}
             className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
               filter === s.value
                 ? 'bg-brand-600 text-white border-brand-600'
@@ -127,8 +130,9 @@ export default function AdminPropertyRequestsPage() {
       ) : requests.length === 0 ? (
         <div className="text-center py-12 text-gray-400">Aucune demande</div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {requests.map((r) => {
+          {requests.slice((page - 1) * pageSize, page * pageSize).map((r) => {
             const st = STATUS_OPTIONS.find((s) => s.value === r.status)
             return (
               <div
@@ -165,6 +169,13 @@ export default function AdminPropertyRequestsPage() {
             )
           })}
         </div>
+        <AdminPagination
+          page={Math.min(page, Math.max(1, Math.ceil(requests.length / pageSize)))}
+          totalPages={Math.max(1, Math.ceil(requests.length / pageSize))}
+          totalItems={requests.length}
+          onPageChange={setPage}
+        />
+        </>
       )}
 
       {/* Detail modal */}

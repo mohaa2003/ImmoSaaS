@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { Building2, Eye, EyeOff, Loader2 } from 'lucide-react';
@@ -12,6 +13,13 @@ export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [registered, setRegistered] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('registered')) {
+      setRegistered(true);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +36,18 @@ export default function SignInPage() {
       setError('Email ou mot de passe incorrect.');
       setLoading(false);
     } else {
-      router.push('/admin');
+      // Role-aware redirect: platform admins go to /platform, agency staff to /admin.
+      try {
+        const res = await fetch('/api/auth/session');
+        const session = await res.json();
+        if (session?.user?.role === 'PLATFORM_SUPER_ADMIN') {
+          router.push('/platform');
+        } else {
+          router.push('/admin');
+        }
+      } catch {
+        router.push('/admin');
+      }
       router.refresh();
     }
   };
@@ -49,6 +68,13 @@ export default function SignInPage() {
 
         <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-8 shadow-2xl">
           <h2 className="text-xl font-semibold text-white mb-6">Connexion</h2>
+
+          {registered && (
+            <div className="bg-green-500/20 border border-green-400/30 rounded-lg px-4 py-3 text-green-200 text-sm mb-5">
+              Votre agence a été créée avec succès. Vous pouvez maintenant vous connecter.
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-green-200 mb-1.5">Email</label>
@@ -91,7 +117,8 @@ export default function SignInPage() {
         </div>
 
         <p className="text-center text-green-400/60 text-sm mt-6">
-          © {new Date().getFullYear()} ImmoPro. Tous droits réservés.
+          Pas encore inscrit ?{' '}
+          <Link href="/auth/signup" className="text-yellow-400 hover:text-yellow-300">Créer une agence</Link>
         </p>
       </div>
     </div>

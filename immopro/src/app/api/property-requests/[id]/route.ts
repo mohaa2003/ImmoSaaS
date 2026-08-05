@@ -10,12 +10,14 @@ export async function PATCH(
 ) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const body = await req.json()
   const { status, notes } = body
 
-    const existing = await prisma.propertyRequest.findUnique({
-      where: { id: params.id },
+    const existing = await prisma.propertyRequest.findFirst({
+      where: { id: params.id, agencyId },
     })
     if (!existing) {
       return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
@@ -36,6 +38,7 @@ export async function PATCH(
         phone: existing.ownerPhone,
         whatsapp: existing.ownerWhatsapp,
         email: existing.ownerEmail,
+        agencyId,
       })
 
       const slug = generateSlug(existing.title)
@@ -52,6 +55,7 @@ export async function PATCH(
 
       const estate = await prisma.estate.create({
         data: {
+          agencyId,
           titleFr: existing.title,
           titleAr: existing.title,
           titleEn: existing.title,
@@ -143,9 +147,10 @@ async function findOrCreateOwner(data: {
   phone: string
   whatsapp?: string | null
   email?: string | null
+  agencyId: string
 }) {
   const existing = await prisma.owner.findFirst({
-    where: { phone: data.phone },
+    where: { phone: data.phone, agencyId: data.agencyId },
   })
   if (existing) return existing
 
@@ -155,6 +160,7 @@ async function findOrCreateOwner(data: {
       phone: data.phone,
       whatsapp: data.whatsapp || null,
       email: data.email || null,
+      agencyId: data.agencyId,
     },
   })
 }
@@ -165,8 +171,11 @@ export async function DELETE(
 ) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-  await prisma.propertyRequest.delete({ where: { id: params.id } })
+  const result = await prisma.propertyRequest.deleteMany({ where: { id: params.id, agencyId } })
+  if (result.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   return NextResponse.json({ success: true })
 }

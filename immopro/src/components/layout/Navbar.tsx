@@ -6,8 +6,15 @@ import { Menu, X, Globe } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 import { cn } from '@/lib/utils'
 
+export interface AgencyBrand {
+  name: string
+  logoUrl: string | null
+  primaryColor: string
+}
+
 interface NavbarProps {
   settings?: Record<string, string>
+  agency?: AgencyBrand | null
 }
 
 const LANGUAGES = [
@@ -16,7 +23,7 @@ const LANGUAGES = [
   { code: 'en', label: 'English' },
 ]
 
-export default function Navbar({ settings }: NavbarProps) {
+export default function Navbar({ settings, agency }: NavbarProps) {
   const t = useTranslations('nav')
   const tc = useTranslations('common')
   const locale = useLocale()
@@ -37,7 +44,9 @@ export default function Navbar({ settings }: NavbarProps) {
     window.location.reload()
   }, [])
 
-  const agencyName = settings?.agency_name || 'ImmoPro'
+  const agencyName = agency?.name || settings?.agency_name || 'ImmoPro'
+  const primaryColor = agency?.primaryColor || undefined
+  const logoUrl = agency?.logoUrl || null
 
   return (
     <header
@@ -52,9 +61,16 @@ export default function Navbar({ settings }: NavbarProps) {
       <div className="container-main">
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">IP</span>
-            </div>
+            {logoUrl ? (
+              <img src={logoUrl} alt={agencyName} className="w-8 h-8 rounded-lg object-cover" />
+            ) : (
+              <div
+                className="w-8 h-8 rounded-lg flex items-center justify-center"
+                style={{ backgroundColor: primaryColor || '#16a34a' }}
+              >
+                <span className="text-white font-bold text-sm">IP</span>
+              </div>
+            )}
             <span className="font-display font-bold text-lg text-neutral-900">
               {agencyName}
             </span>
@@ -64,7 +80,7 @@ export default function Navbar({ settings }: NavbarProps) {
             <a href="/#home" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
               {t('home')}
             </a>
-            <Link href="/deposer" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50 text-brand-600 font-medium">
+            <Link href="/deposer" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50 text-brand-600 font-medium" style={primaryColor ? { color: primaryColor } : undefined}>
               {t('sellProperty')}
             </Link>
             <a href="/#not-found" className="nav-link px-4 py-2 rounded-lg hover:bg-neutral-50">
@@ -120,7 +136,7 @@ export default function Navbar({ settings }: NavbarProps) {
             <a href="/#home" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
               {t('home')}
             </a>
-            <Link href="/deposer" className="block px-4 py-2.5 text-sm font-medium text-brand-600 hover:bg-brand-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>
+            <Link href="/deposer" className="block px-4 py-2.5 text-sm font-medium text-brand-600 hover:bg-brand-50 rounded-lg transition-colors" style={primaryColor ? { color: primaryColor } : undefined} onClick={() => setIsOpen(false)}>
               {t('sellProperty')}
             </Link>
             <a href="/#not-found" className="block px-4 py-2.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>

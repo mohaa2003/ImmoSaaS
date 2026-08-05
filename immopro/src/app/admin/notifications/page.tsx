@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { Bell, Check, CheckCheck, Loader2 } from 'lucide-react';
+import AdminPagination from '@/components/admin/AdminPagination';
 
 interface Notification {
   id: string;
@@ -14,6 +15,8 @@ interface Notification {
 export default function AdminNotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
 
   useEffect(() => {
     fetch('/api/notifications')
@@ -47,7 +50,7 @@ export default function AdminNotificationsPage() {
         <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>
       ) : (
         <div className="space-y-2">
-          {notifications.map(n => (
+          {notifications.slice((page - 1) * pageSize, page * pageSize).map(n => (
             <div key={n.id} className={`flex items-start gap-4 p-4 rounded-xl border transition-colors ${n.isRead ? 'bg-white border-gray-100' : 'bg-blue-50 border-blue-100'}`}>
               <div className={`p-2 rounded-lg flex-shrink-0 ${n.isRead ? 'bg-gray-100' : 'bg-blue-100'}`}>
                 <Bell className={`w-4 h-4 ${n.isRead ? 'text-gray-500' : 'text-blue-600'}`} />
@@ -69,6 +72,12 @@ export default function AdminNotificationsPage() {
           )}
         </div>
       )}
+      <AdminPagination
+        page={Math.min(page, Math.max(1, Math.ceil(notifications.length / pageSize)))}
+        totalPages={Math.max(1, Math.ceil(notifications.length / pageSize))}
+        totalItems={notifications.length}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

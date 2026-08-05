@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, X, Check, Loader2, TrendingUp, DollarSign, Percent } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
+import AdminPagination from '@/components/admin/AdminPagination';
 
 interface Sale {
   id: string;
@@ -35,6 +36,8 @@ export default function AdminSalesPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const [form, setForm] = useState({
     estateId: '',
@@ -255,7 +258,7 @@ export default function AdminSalesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {sales.map((sale) => (
+                {sales.slice((page - 1) * pageSize, page * pageSize).map((sale) => (
                   <tr key={sale.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-3">
                       <p className="text-sm font-medium text-gray-900">{sale.estate?.titleFr || 'Bien supprimé'}</p>
@@ -281,6 +284,12 @@ export default function AdminSalesPage() {
           </div>
         )}
       </div>
+      <AdminPagination
+        page={Math.min(page, Math.max(1, Math.ceil(sales.length / pageSize)))}
+        totalPages={Math.max(1, Math.ceil(sales.length / pageSize))}
+        totalItems={sales.length}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

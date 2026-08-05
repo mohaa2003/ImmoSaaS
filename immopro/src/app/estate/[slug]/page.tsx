@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
+import { getTenant } from '@/lib/tenant'
 import { formatPrice, getLocalizedField } from '@/lib/utils'
 import EstateCard from '@/components/estate/EstateCard'
 import OrderCallForm from '@/components/forms/OrderCallForm'
@@ -18,9 +19,9 @@ interface Props {
   params: { slug: string }
 }
 
-async function getEstate(slug: string) {
-  return prisma.estate.findUnique({
-    where: { slug },
+async function getEstate(slug: string, agencyId: string | null) {
+  return prisma.estate.findFirst({
+    where: { slug, agencyId: agencyId || 'none' },
     include: {
       category: true,
       images: { orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }] },
@@ -33,8 +34,9 @@ async function getEstate(slug: string) {
   })
 }
 
-async function getTypeCategories() {
+async function getTypeCategories(agencyId: string | null) {
   return prisma.typeCategory.findMany({
+    where: { agencyId: agencyId || 'none' },
     orderBy: { order: 'asc' },
     include: {
       subCategories: {
@@ -44,9 +46,12 @@ async function getTypeCategories() {
   })
 }
 
-async function getSimilarEstates(estate: NonNullable<Awaited<ReturnType<typeof getEstate>>>) {
+async function getSimilarEstates(estate: NonNullable<Awaited<ReturnType<typeof getEstate>>>, agencyId: string | null) {
   return prisma.estate.findMany({
-    where: { categoryId: estate.categoryId, id: { not: estate.id }, status: 'AVAILABLE' },
+    where: {
+      agencyId: agencyId || 'none',
+      categoryId: estate.categoryId, id: { not: estate.id }, status: 'AVAILABLE',
+    },
     include: {
       category: true,
       images: { where: { isPrimary: true }, take: 1 },
@@ -130,9 +135,11 @@ function groupBySubCat<T extends { propertyType?: { subCategoryId?: string | nul
 }
 
 export default async function EstateDetailPage({ params }: Props) {
+  const { agency } = await getTenant()
+  const agencyId = agency?.id ?? null
   const [estate, typeCategories] = await Promise.all([
-    getEstate(params.slug),
-    getTypeCategories(),
+    getEstate(params.slug, agencyId),
+    getTypeCategories(agencyId),
   ])
   if (!estate) notFound()
 
@@ -143,17 +150,20 @@ export default async function EstateDetailPage({ params }: Props) {
   await prisma.estate.update({ where: { id: estate.id }, data: { viewCount: { increment: 1 } } })
 
   const [similar, settings] = await Promise.all([
-    getSimilarEstates(estate),
-    prisma.siteSettings.findMany(),
+    getSimilarEstates(estate, agencyId),
+    prisma.siteSettings.findMany({ where: { agencyId: agencyId || 'none' } }),
   ])
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]))
 
   const transactionLabel = estate.transaction === 'RENT' ? 'À louer' : 'À vendre'
   const groupedSections = groupByTypeCategory(estate, typeCategories)
+  const brand = agency
+    ? { name: agency.name, logoUrl: agency.logoUrl, primaryColor: agency.primaryColor }
+    : null
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar settings={settingsMap} />
+      <Navbar settings={settingsMap} agency={brand} />
 
       <div className="pt-20">
         {/* Back */}
@@ -430,7 +440,7 @@ export default async function EstateDetailPage({ params }: Props) {
         </div>
       </div>
 
-      <Footer settings={settingsMap} />
+      <Footer settings={settingsMap} agency={brand} />
     </div>
   )
 }

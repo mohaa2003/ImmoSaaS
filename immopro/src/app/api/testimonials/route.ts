@@ -1,11 +1,14 @@
 // src/app/api/testimonials/route.ts
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { resolveAgencyId } from '@/lib/tenant'
 
 export async function GET() {
   try {
+    const agencyId = await resolveAgencyId()
+    if (!agencyId) return NextResponse.json({ testimonials: [] })
     const testimonials = await prisma.testimonial.findMany({
-      where: { isActive: true },
+      where: { isActive: true, agencyId },
       orderBy: { order: 'asc' },
       select: {
         id: true,

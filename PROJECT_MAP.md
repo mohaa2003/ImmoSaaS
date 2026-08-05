@@ -7,7 +7,7 @@
 | Frontend Framework | Next.js (App Router) | 14.2.5 | Stable |
 | UI Library | React | 18.3.1 | Stable |
 | Styling | Tailwind CSS | 3.4.6 | Stable |
-| ORM | Prisma | 5.14.0 | Stable |
+| ORM | Prisma | 5.22.0 | Stable |
 | Database | PostgreSQL | — | Via Neon (free tier) |
 | Authentication | NextAuth.js (Auth.js v4) | 4.24.7 | Stable |
 | i18n | next-intl | 3.15.3 | ✅ Integrated (FR/AR/EN) |
@@ -584,17 +584,86 @@ RBAC Rules:
 | Client component: sends `gtag('config', ...)` with `page_path` on every App Router client-side navigation via `usePathname()` | `components/layout/GaAnalytics.tsx` | ✅ Created |
 | Build verified: `npx next build` passes (43/43 pages) | — | ✅ Verified |
 
+### Multi-Tenant Scoping (M2) ✅
+| Task | File | Status |
+|------|------|--------|
+| Shared Neon DB, agency isolation via `agencyId` FK on all tenant models | `prisma/schema.prisma` | ✅ Done |
+| Subdomain resolution `{slug}.immoprodz.com` (local `{slug}.localhost:3100`), `x-tenant-slug` header | `src/middleware.ts`, `src/lib/tenant.ts`, `src/lib/tenant-utils.ts` | ✅ Done |
+| `resolveAgencyId()` used by public + admin API routes | `src/lib/tenant.ts` | ✅ Done |
+| `getTenant()` server helper; `estate/[slug]` scoped by host agency | `src/app/estate/[slug]/page.tsx` | ✅ Done |
+| Admin new/edit estate pages: agency-scoped categories/owners/types | `admin/estates/new/page.tsx`, `admin/estates/[id]/edit/page.tsx` | ✅ Done |
+| `tenant.ts` `getTenantAgencyId` type fix | `src/lib/tenant.ts` | ✅ Done |
+| Seed refactored with composite-unique `scopedSlug(name, agencyId)` | `prisma/seed.ts` | ✅ Done |
+| Signup auto-activation + `trialEndsAt` (14-day trial) | `api/auth/signup/route.ts` | ✅ Done |
+
+### Default-Catalog Bootstrapping ✅
+| Task | File | Status |
+|------|------|--------|
+| `bootstrapAgencyDefaults()` — single source of truth for per-agency default catalog (categories, property/equipment/functionality/nearby/legal types, settings) | `src/lib/bootstrap.ts` | ✅ Created |
+| Signup provisions defaults with rollback on failure | `api/auth/signup/route.ts` | ✅ Wired |
+| Seed uses same bootstrap function | `prisma/seed.ts` | ✅ Wired |
+| Deleting a type category reassigns items to `{agencyId, isSystem: true}` "Autre" | `api/types/categories/[id]/route.ts` | ✅ Fixed |
+| Closes "fresh agency has no data" gap | — | ✅ Verified |
+
+### Platform Admin (M3) ✅
+| Task | File | Status |
+|------|------|--------|
+| `GET/PATCH /api/platform/agencies[...]` — `PLATFORM_SUPER_ADMIN` only, `_count` aggregates, Zod status enum | `api/platform/agencies/route.ts`, `api/platform/agencies/[id]/route.ts` | ✅ Created |
+| Reactivating a LOCKED agency resets `trialEndsAt = now + 14d` | `api/platform/agencies/[id]/route.ts` | ✅ Implemented |
+| `/platform` layout with global role guard + dark header | `app/platform/layout.tsx` | ✅ Created |
+| Agency table (status badges, trial dates, counts, suspend/reactivate) | `app/platform/page.tsx` | ✅ Created |
+| Verified via HTTP: list, non-owner PATCH 403, LOCKED→ACTIVE, non-platform redirect | — | ✅ Verified |
+
+### Branding (M4) ✅
+| Task | File | Status |
+|------|------|--------|
+| `AgencyBrand` interface (`name`, `logoUrl`, `primaryColor`) exported | `components/layout/Navbar.tsx` | ✅ Done |
+| `Navbar`/`Footer` accept `agency` prop (logo image, colored fallback, inline `primaryColor`) | `components/layout/Navbar.tsx`, `components/layout/Footer.tsx` | ✅ Done |
+| Home + estate detail pass `brand` from `getTenant()` | `app/layout.tsx`, `app/estate/[slug]/page.tsx` | ✅ Done |
+| Defaults: `agency_name` from settings or `ImmoPro`, color `#16a34a` | `Navbar.tsx` | ✅ Done |
+| Estate detail switched to `getTenant()` (returns `{ agency }`) | `app/estate/[slug]/page.tsx` | ✅ Done |
+
+### Trial Gate + Role Redirects ✅
+| Task | File | Status |
+|------|------|--------|
+| Middleware upgraded to `runtime: 'nodejs'` with pre-render trial gate (queries Neon via `@neondatabase/serverless`; Prisma engine DLL cannot load in middleware) | `src/middleware.ts` | ✅ Done |
+| LOCKED or past `trialEndsAt` → 307 `/trial-expired` for agency users | `src/middleware.ts` | ✅ Done |
+| Admin layout keeps gate as client-navigation fallback | `app/admin/layout.tsx` | ✅ Done |
+| Signin redirects by role: `PLATFORM_SUPER_ADMIN` → `/platform`, else `/admin` | `app/auth/signin/page.tsx` | ✅ Done |
+| Platform-only "Plateforme" link in admin top bar | `components/admin/AdminTopBar.tsx` | ✅ Done |
+| Verified 10/10 matrix: ACTIVE/LOCKED/reactivated/unauthenticated/trial-expired | — | ✅ Verified |
+| `@neondatabase/serverless ^1.1.0` installed | `package.json` | ✅ Installed |
+
+### Required agencyId (M5) ✅
+| Task | File | Status |
+|------|------|--------|
+| All 18 tenant models: `agencyId String?` → `agencyId String`, `agency Agency?` → `agency Agency` | `prisma/schema.prisma` | ✅ Changed |
+| `User.agencyId` intentionally stays nullable (platform super admins) | `prisma/schema.prisma` | ✅ Kept |
+| Orphan check: 0 rows with NULL `agencyId` pre-push | SQL check | ✅ Verified |
+| `prisma validate` + `db push` + `generate` + `tsc --noEmit` clean | — | ✅ Verified |
+| Runtime regression 11/11 (create owner/demand with required agencyId, trial gate, platform, roles) | — | ✅ Verified |
+| Final `npm run build` passes (48/48 pages) | — | ✅ Verified |
+
 ## [ORPHANS & PENDING]
 
 ### Important (Should Fix)
-| # | Issue | File | Impact |
+| # | Issue | File | Status |
 |---|-------|------|--------|
-| 1 | No pagination on admin lists | Various admin pages | Performance with many records |
-| 2 | Admin edit page for admins missing | `admin/admins/` | Cannot edit existing admins |
-| 3 | Deposer form: i18n for property type names from API | `app/deposer/page.tsx` | Uses locale fields directly |
+| 1 | No pagination on admin lists | Various admin pages | ✅ Fixed — `AdminPagination` component added to estates, owners, clients, orders, demands, sales, property-requests, notifications |
+| 2 | Admin edit page for admins missing | `admin/admins/` | ✅ Fixed — inline edit form (name/email/role/password) wired to existing PATCH `/api/admins/[id]` |
+| 3 | Deposer form: i18n for property type names from API | `app/deposer/page.tsx` | ✅ Already fixed — `typeName()`/`categoryName()` resolve by locale (fr/ar/en) |
 
 ### Nice to Have
-| # | Issue | File | Impact |
+| # | Issue | File | Status |
 |---|-------|------|--------|
-| 4 | EstateCard: show commune on public cards | `EstateCard.tsx` | Better location context |
-| 5 | Seed: add wilaya/district to sample estates | `prisma/seed.ts` | Better demo data |
+| 4 | EstateCard: show commune on public cards | `EstateCard.tsx` | ✅ Already fixed — card renders `district, city` when district present |
+| 5 | Seed: add wilaya/district to sample estates | `prisma/seed.ts` | ✅ Already fixed — all 6 seed estates include `district` |
+
+✅ **ORPHANS & PENDING: CLEARED — no remaining items.**
+
+### Deploy Notes
+| Item | Status |
+|------|--------|
+| Local `.env` must mirror Vercel envs (`DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, Cloudinary, email SMTP, `NEXT_PUBLIC_*`) | ⏳ Update |
+| Vercel build command currently `npx prisma db push && npx prisma db seed && npm run build` — recommended: `npx prisma migrate deploy && npm run build` once a migration strategy is adopted | ⏳ Recommend |
+| Sample estates still lack Cloudinary images (placeholder only) | ⏳ Optional |

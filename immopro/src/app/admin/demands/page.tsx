@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { MessageCircle, Trash2, CheckCircle, Clock, Loader2, MessageSquare } from 'lucide-react';
+import AdminPagination from '@/components/admin/AdminPagination';
 
 interface Demand {
   id: string;
@@ -24,6 +25,8 @@ export default function AdminDemandsPage() {
   const [demands, setDemands] = useState<Demand[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   useEffect(() => {
     fetch('/api/demands')
@@ -47,6 +50,9 @@ export default function AdminDemandsPage() {
   };
 
   const filtered = filter ? demands.filter((d) => d.status === filter) : demands;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
     <div className="p-6">
@@ -55,7 +61,7 @@ export default function AdminDemandsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Demandes spéciales</h1>
           <p className="text-gray-500 text-sm mt-1">{filtered.length} demande(s)</p>
         </div>
-        <select value={filter} onChange={(e) => setFilter(e.target.value)} className="input-field w-auto">
+        <select value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }} className="input-field w-auto">
           <option value="">Tous</option>
           {Object.entries(STATUS_CONFIG).map(([k, v]) => (
             <option key={k} value={k}>{v.label}</option>
@@ -70,7 +76,7 @@ export default function AdminDemandsPage() {
           {filtered.length === 0 && (
             <div className="text-center py-12 text-gray-400">Aucune demande spéciale</div>
           )}
-          {filtered.map((demand) => {
+          {paginated.map((demand) => {
             const s = STATUS_CONFIG[demand.status as keyof typeof STATUS_CONFIG] || STATUS_CONFIG.NEW;
             const whatsappNum = demand.whatsapp.replace(/\D/g, '');
             return (
@@ -150,6 +156,12 @@ export default function AdminDemandsPage() {
           })}
         </div>
       )}
+      <AdminPagination
+        page={currentPage}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

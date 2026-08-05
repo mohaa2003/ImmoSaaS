@@ -1,7 +1,7 @@
 'use client'
 // src/components/admin/AdminTopBar.tsx
 import { signOut } from 'next-auth/react'
-import { Bell, LogOut, User, ExternalLink } from 'lucide-react'
+import { Bell, LogOut, User, ExternalLink, Shield } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { Session } from 'next-auth'
@@ -12,6 +12,7 @@ interface Props {
 
 export default function AdminTopBar({ session }: Props) {
   const [unread, setUnread] = useState(0)
+  const isPlatformAdmin = (session.user as any)?.role === 'PLATFORM_SUPER_ADMIN'
 
   useEffect(() => {
     fetch('/api/notifications?unread=true')
@@ -31,6 +32,13 @@ export default function AdminTopBar({ session }: Props) {
       </div>
 
       <div className="flex items-center gap-2">
+        {isPlatformAdmin && (
+          <Link href="/platform" className="btn-ghost text-sm gap-1.5 hidden sm:flex">
+            <Shield className="w-4 h-4" />
+            Plateforme
+          </Link>
+        )}
+
         <Link href="/" target="_blank" className="btn-ghost text-sm gap-1.5 hidden sm:flex">
           <ExternalLink className="w-4 h-4" />
           Site public

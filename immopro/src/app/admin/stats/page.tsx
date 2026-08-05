@@ -1,10 +1,12 @@
 import { prisma } from '@/lib/prisma';
 import { formatPrice } from '@/lib/utils';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import StatsCharts from '@/components/admin/StatsCharts';
 
 export const dynamic = 'force-dynamic';
 
-async function getStats() {
+async function getStats(agencyId: string) {
   const now = new Date();
   const startOfWeek = new Date(now);
   startOfWeek.setDate(now.getDate() - now.getDay());
@@ -22,29 +24,32 @@ async function getStats() {
     estatesByTransaction,
     topCities,
   ] = await Promise.all([
-    prisma.sale.aggregate({ _sum: { salePrice: true, commission: true }, _count: true, where: { createdAt: { gte: startOfWeek } } }),
-    prisma.sale.aggregate({ _sum: { salePrice: true, commission: true }, _count: true, where: { createdAt: { gte: startOfMonth } } }),
-    prisma.sale.aggregate({ _sum: { salePrice: true, commission: true }, _count: true, where: { createdAt: { gte: startOfYear } } }),
-    prisma.sale.aggregate({ _sum: { salePrice: true, commission: true, netRevenue: true }, _count: true }),
+    prisma.sale.aggregate({ _sum: { salePrice: true, commission: true }, _count: true, where: { createdAt: { gte: startOfWeek }, agencyId } }),
+    prisma.sale.aggregate({ _sum: { salePrice: true, commission: true }, _count: true, where: { createdAt: { gte: startOfMonth }, agencyId } }),
+    prisma.sale.aggregate({ _sum: { salePrice: true, commission: true }, _count: true, where: { createdAt: { gte: startOfYear }, agencyId } }),
+    prisma.sale.aggregate({ _sum: { salePrice: true, commission: true, netRevenue: true }, _count: true, where: { agencyId } }),
     prisma.$queryRaw<Array<{ period: string; count: number; revenue: number }>>`
       SELECT 
         TO_CHAR("createdAt", 'Mon YYYY') as period,
         COUNT(*)::int as count,
         SUM("salePrice")::float as revenue
       FROM "sales"
+      WHERE "agencyId" = ${agencyId}
       GROUP BY TO_CHAR("createdAt", 'Mon YYYY'), DATE_TRUNC('month', "createdAt")
       ORDER BY DATE_TRUNC('month', "createdAt") DESC
       LIMIT 12
     `,
     prisma.category.findMany({
+      where: { agencyId },
       include: { _count: { select: { estates: true } } },
       orderBy: { order: 'asc' },
     }),
-    prisma.estate.groupBy({ by: ['status'], _count: true }),
-    prisma.estate.groupBy({ by: ['transaction'], _count: true }),
+    prisma.estate.groupBy({ by: ['status'], _count: true, where: { agencyId } }),
+    prisma.estate.groupBy({ by: ['transaction'], _count: true, where: { agencyId } }),
     prisma.$queryRaw<Array<{ city: string; count: number }>>`
       SELECT city, COUNT(*)::int as count
       FROM "estates"
+      WHERE "agencyId" = ${agencyId}
       GROUP BY city
       ORDER BY count DESC
       LIMIT 10
@@ -59,7 +64,9 @@ async function getStats() {
 }
 
 export default async function AdminStatsPage() {
-  const stats = await getStats();
+  const session = await getServerSession(authOptions);
+  const agencyId = (session?.user as any)?.agencyId as string | undefined;
+  const stats = await getStats(agencyId || 'none');
 
   const periods = [
     { label: 'Cette semaine', data: stats.weekSales },

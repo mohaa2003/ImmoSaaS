@@ -6,11 +6,17 @@ import { prisma } from '@/lib/prisma';
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const agencyId = (session.user as any)?.agencyId as string | undefined;
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const body = await req.json();
-  const demand = await prisma.demand.update({
-    where: { id: params.id },
+  const result = await prisma.demand.updateMany({
+    where: { id: params.id, agencyId },
     data: body,
+  });
+  if (result.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  const demand = await prisma.demand.findFirst({
+    where: { id: params.id, agencyId },
     include: { client: true },
   });
   return NextResponse.json(demand);
@@ -19,7 +25,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const agencyId = (session.user as any)?.agencyId as string | undefined;
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  await prisma.demand.delete({ where: { id: params.id } });
+  const result = await prisma.demand.deleteMany({ where: { id: params.id, agencyId } });
+  if (result.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   return NextResponse.json({ success: true });
 }

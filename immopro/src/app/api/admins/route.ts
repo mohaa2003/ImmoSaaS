@@ -9,9 +9,11 @@ export async function GET(req: NextRequest) {
   if (!session || !session?.user || (session.user as any).role !== 'SUPER_ADMIN') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
+  const agencyId = (session.user as any)?.agencyId as string | undefined;
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const admins = await prisma.user.findMany({
-    where: { role: { in: ['ADMIN', 'SUPER_ADMIN'] } },
+    where: { role: { in: ['ADMIN', 'SUPER_ADMIN'] }, agencyId },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
   });
@@ -24,6 +26,8 @@ export async function POST(req: NextRequest) {
   if (!session || !session?.user || (session.user as any).role !== 'SUPER_ADMIN') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
+  const agencyId = (session.user as any)?.agencyId as string | undefined;
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const body = await req.json();
   const { name, email, password, role = 'ADMIN' } = body;
@@ -37,7 +41,7 @@ export async function POST(req: NextRequest) {
 
   const hashed = await bcrypt.hash(password, 12);
   const admin = await prisma.user.create({
-    data: { name, email, password: hashed, role },
+    data: { name, email, password: hashed, role, agencyId },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
   });
 

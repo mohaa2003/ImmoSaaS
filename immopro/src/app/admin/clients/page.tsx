@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Search, Edit2, Trash2, Loader2, X, Check, MessageCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import AdminPagination from '@/components/admin/AdminPagination';
 
 interface Client {
   id: string;
@@ -26,6 +27,8 @@ export default function AdminClientsPage() {
   const [editing, setEditing] = useState<Client | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -115,7 +118,7 @@ export default function AdminClientsPage() {
 
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <input type="text" placeholder="Rechercher..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 input-field max-w-sm" />
+        <input type="text" placeholder="Rechercher..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="pl-9 input-field max-w-sm" />
       </div>
 
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
@@ -133,7 +136,7 @@ export default function AdminClientsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {clients.map((c) => (
+              {clients.slice((page - 1) * pageSize, page * pageSize).map((c) => (
                 <tr key={c.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-3 font-medium text-gray-900">{c.name}</td>
                   <td className="px-4 py-3">
@@ -156,6 +159,12 @@ export default function AdminClientsPage() {
           </table>
         )}
       </div>
+      <AdminPagination
+        page={Math.min(page, Math.max(1, Math.ceil(clients.length / pageSize)))}
+        totalPages={Math.max(1, Math.ceil(clients.length / pageSize))}
+        totalItems={clients.length}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

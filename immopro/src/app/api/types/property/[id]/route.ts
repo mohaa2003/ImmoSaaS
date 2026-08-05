@@ -6,9 +6,14 @@ import { authOptions } from '@/lib/auth'
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   try {
     const body = await req.json()
     const { categoryIds, ...rest } = body
+
+    const existing = await prisma.propertyType.findFirst({ where: { id: params.id, agencyId }, select: { id: true } })
+    if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     // Update scalar fields
     const item = await prisma.propertyType.update({ where: { id: params.id }, data: rest })
@@ -40,8 +45,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const agencyId = (session.user as any)?.agencyId as string | undefined
+  if (!agencyId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   try {
-    await prisma.propertyType.delete({ where: { id: params.id } })
+    const result = await prisma.propertyType.deleteMany({ where: { id: params.id, agencyId } })
+    if (result.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     return NextResponse.json({ success: true })
   } catch (error: any) {
     console.error('[DELETE /api/types/property/[id]]', error)

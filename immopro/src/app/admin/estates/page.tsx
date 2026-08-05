@@ -1,11 +1,17 @@
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import AdminEstatesClient from '@/components/admin/AdminEstatesClient';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminEstatesPage() {
+  const session = await getServerSession(authOptions);
+  const agencyId = (session?.user as any)?.agencyId as string | undefined;
+
   const [rawEstates, categories] = await Promise.all([
     prisma.estate.findMany({
+      where: { agencyId: agencyId || 'none' },
       include: {
         images: { take: 1 },
         category: true,
@@ -14,7 +20,7 @@ export default async function AdminEstatesPage() {
       },
       orderBy: { createdAt: 'desc' },
     }),
-    prisma.category.findMany({ orderBy: { order: 'asc' } }),
+    prisma.category.findMany({ where: { agencyId: agencyId || 'none' }, orderBy: { order: 'asc' } }),
   ]);
 
   // Serialize Decimal fields to plain numbers for Client Component
